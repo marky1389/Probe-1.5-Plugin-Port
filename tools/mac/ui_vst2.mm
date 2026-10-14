@@ -277,7 +277,7 @@ int main(int argc, char** argv)
         after(2.0, ^{ describeViews(gHolder, 0); capture(1); click(678, 341, kLeft); });   // PARM: the Parameters dialog
         after(3.5, ^{ capture(2); click(394, 411, kLeft); });                              // its OK button
         after(4.5, ^{ click(100, 160, kControl); });                                      // Control-click on the empty panel
-        after(5.5, ^{ capture(3); click(130, 282, kLeft); });                              // its "About PROBE..."
+        after(5.5, ^{ capture(3); click(150, 265, kLeft); });                              // its "About PROBE..."
         after(6.5, ^{ capture(4); click(400, 200, kLeft); });                              // close the About window
         after(7.5, ^{ capture(5); });
         after(8.0, ^{
