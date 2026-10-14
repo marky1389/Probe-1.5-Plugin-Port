@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # the results are also pushed to the mac-build branch
 
 concurrency:
   group: mac-${{ github.ref }}
@@ -46,11 +46,17 @@ jobs:
           tail -15 build.log
 
       - name: Checks
-        run: tools/mac/ci.sh
+        run: |
+          mkdir -p out
+          tools/mac/ci.sh 2>&1 | tee out/ci-output.txt
+          exit ${PIPESTATUS[0]}
 
       - name: Package
         if: always()
-        run: tools/mac/package.sh
+        run: |
+          mkdir -p out
+          tools/mac/package.sh 2>&1 | tee out/package-output.txt
+          exit ${PIPESTATUS[0]}
 
       - name: Upload package
         if: always()
@@ -71,3 +77,7 @@ jobs:
             out/logs
             out/renders
           if-no-files-found: warn
+
+      - name: Publish the results to the mac-build branch
+        if: always()
+        run: tools/mac/publish.sh
