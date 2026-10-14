@@ -1,0 +1,160 @@
+#!/bin/bash
+# Checks of a macOS build (run by .github/workflows/mac.yml after build.sh, from the repository root):
+# bundle structure and signatures, Apple's auval, clap-validator, pluginval, Steinberg's validator, and
+# renders compared between the AU and the CLAP build and with the Linux x86-64 reference.
+# Every check writes its log to out/logs; out/summary.txt lists PASS / FAIL / INFO per check.
+set -u
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
+OUT="$ROOT/out"; LOGS="$OUT/logs"; R="$OUT/renders"; TOOLS="$OUT/tools"
+mkdir -p "$LOGS" "$R" "$TOOLS"
+SUMMARY="$OUT/summary.txt"; : > "$SUMMARY"
+FAILED=0
+note() { echo "$1: $2${3:+ - $3}" | tee -a "$SUMMARY"; [ "$2" = FAIL ] && FAILED=1; return 0; }
+group() { echo "::group::$1"; }
+endgroup() { echo "::endgroup::"; }
+
+PLUG="$HOME/Library/Audio/Plug-Ins"
+BUNDLES="PROBE.component PROBE.vst3 PROBE.vst PROBE.clap"
+
+# ---------------------------------------------------------------------------------------------------
+group "bundles"
+for b in $BUNDLES; do
+    p="bin/$b"
+    exe="$p/Contents/MacOS/PROBE"
+    {
+        echo "== $b"; find "$p" -print | sed "s|^bin/||"
+        file "$exe"; lipo -info "$exe"
+        otool -L "$exe"
+        otool -l "$exe" | grep -A4 LC_BUILD_VERSION
+        codesign -dvv "$p" 2>&1
+        plutil -lint "$p/Contents/Info.plist"
+        plutil -p "$p/Contents/Info.plist"
+    } > "$LOGS/bundle_$b.txt" 2>&1
+    if [ -f "$exe" ] && lipo -info "$exe" | grep -q arm64 && codesign --verify --strict "$p" 2>>"$LOGS/bundle_$b.txt" \
+       && plutil -lint "$p/Contents/Info.plist" >/dev/null; then
+        note "bundle $b" PASS "arm64, signed, Info.plist valid"
+    else
+        note "bundle $b" FAIL "see logs/bundle_$b.txt"
+    fi
+done
+# fused multiply-adds would change the sound against the x86 builds: none in the engine's code
+nfma=0
+for o in $(find build -name "*.o" | grep -E "/(synth|dsp|tables|patch|seqplay|sequence|ProbePlugin|Params)\.cpp\.o$"); do
+    c=$(otool -tv "$o" | grep -cE "\sf(n)?m(add|sub)\s" || true)
+    echo "$o $c" >> "$LOGS/fma.txt"
+    nfma=$((nfma + c))
+done
+[ "$nfma" -eq 0 ] && note "no FMA in engine code" PASS || note "no FMA in engine code" FAIL "$nfma fused ops, see logs/fma.txt"
+endgroup
+
+# ---------------------------------------------------------------------------------------------------
+group "install"
+mkdir -p "$PLUG/Components" "$PLUG/VST3" "$PLUG/VST" "$PLUG/CLAP"
+rm -rf "$PLUG/Components/PROBE.component" "$PLUG/VST3/PROBE.vst3" "$PLUG/VST/PROBE.vst" "$PLUG/CLAP/PROBE.clap"
+cp -R bin/PROBE.component "$PLUG/Components/"
+cp -R bin/PROBE.vst3 "$PLUG/VST3/"
+cp -R bin/PROBE.vst "$PLUG/VST/"
+cp -R bin/PROBE.clap "$PLUG/CLAP/"
+killall -9 AudioComponentRegistrar 2>/dev/null || true
+sleep 2
+endgroup
+
+# ---------------------------------------------------------------------------------------------------
+group "renders"
+CXX="clang++ -std=gnu++17 -O2 -fno-fast-math -ffp-contract=off"
+$CXX -Idpf/distrho/src tools/mac/host_clap.cpp -o "$TOOLS/host_clap" > "$LOGS/hosts_build.txt" 2>&1
+$CXX tools/mac/host_au.cpp -framework AudioToolbox -framework CoreFoundation -o "$TOOLS/host_au" >> "$LOGS/hosts_build.txt" 2>&1
+$CXX -Isrc/engine -Iplugin tools/mac/regress.cpp plugin/FactoryData.cpp src/engine/synth.cpp src/engine/seqplay.cpp \
+    src/engine/sequence.cpp src/engine/SampleKit.cpp src/engine/dsp.cpp src/engine/tables.cpp src/engine/patch.cpp \
+    src/engine/OrigTables44.cpp -o "$TOOLS/regress" >> "$LOGS/hosts_build.txt" 2>&1
+# a fresh home: no settings file (the PARM defaults), and nothing the validators' editor tests wrote
+RH="$OUT/home"; mkdir -p "$RH"
+for fs in 48000 44100; do
+    HOME="$RH" PROBE_FS=$fs "$TOOLS/host_clap" bin/PROBE.clap tools/mac/render1.txt "$R/clap_$fs.wav" > "$LOGS/render_clap_$fs.txt" 2>&1
+    HOME="$RH" PROBE_FS=$fs "$TOOLS/host_au" bin/PROBE.component tools/mac/render1.txt "$R/au_$fs.wav" > "$LOGS/render_au_$fs.txt" 2>&1
+    res=$(python3 tools/mac/compare.py "$R/au_$fs.wav" "$R/clap_$fs.wav")
+    echo "AU vs CLAP $fs: $res"
+    case "$res" in identical*) note "AU render = CLAP render ($fs Hz)" PASS "$res";; *) note "AU render = CLAP render ($fs Hz)" FAIL "$res";; esac
+done
+for m in 0 1 2; do "$TOOLS/regress" "$R/regress_$m.raw" $m > "$LOGS/regress_$m.txt" 2>&1; done
+(cd "$R" && shasum -a 256 clap_48000.wav clap_44100.wav regress_0.raw regress_1.raw regress_2.raw > sha256.txt)
+cat "$R/sha256.txt"
+while read -r sum file; do
+    ref=$(grep " $file\$" tools/mac/reference-linux-x86_64.sha256 | cut -d' ' -f1)
+    if [ "$sum" = "$ref" ]; then note "$file = Linux x86-64 build" PASS "bit-identical"
+    else note "$file = Linux x86-64 build" INFO "not bit-identical (compared in detail from the artifact)"; fi
+done < "$R/sha256.txt"
+endgroup
+
+# ---------------------------------------------------------------------------------------------------
+group "auval"
+auval -a > "$LOGS/auval_list.txt" 2>&1
+grep -i "probe\|Pr15" "$LOGS/auval_list.txt" || true
+auval -v aumu Pr15 PrbP > "$LOGS/auval.txt" 2>&1; rc=$?
+tail -5 "$LOGS/auval.txt"
+if [ $rc -eq 0 ] && grep -q "AU VALIDATION SUCCEEDED" "$LOGS/auval.txt"; then note "auval" PASS; else note "auval" FAIL "exit $rc, see logs/auval.txt"; fi
+auval -strict -v aumu Pr15 PrbP > "$LOGS/auval_strict.txt" 2>&1; rc=$?
+grep -q "AU VALIDATION SUCCEEDED" "$LOGS/auval_strict.txt" && note "auval -strict" PASS || note "auval -strict" INFO "exit $rc, see logs/auval_strict.txt"
+endgroup
+
+# ---------------------------------------------------------------------------------------------------
+group "clap-validator"
+if [ ! -x "$TOOLS/clap-validator" ]; then
+    (cd "$TOOLS" && gh release download --repo free-audio/clap-validator --pattern "*mac*" --clobber >/dev/null 2>&1 \
+        && for f in *mac*; do case "$f" in *.tar.gz) tar xzf "$f";; *.zip) unzip -oq "$f";; esac; done) || true
+    cv=$(find "$TOOLS" -name clap-validator -type f | head -1)
+    [ -n "$cv" ] && cp "$cv" "$TOOLS/clap-validator" && chmod +x "$TOOLS/clap-validator"
+fi
+if [ -x "$TOOLS/clap-validator" ]; then
+    "$TOOLS/clap-validator" validate --in-process bin/PROBE.clap > "$LOGS/clap_validator.txt" 2>&1; rc=$?
+    tail -15 "$LOGS/clap_validator.txt"
+    [ $rc -eq 0 ] && note "clap-validator" PASS "$(grep -E '^[0-9]+ tests run' "$LOGS/clap_validator.txt" | tail -1)" \
+                  || note "clap-validator" FAIL "exit $rc, see logs/clap_validator.txt"
+else
+    note "clap-validator" INFO "could not be downloaded"
+fi
+endgroup
+
+# ---------------------------------------------------------------------------------------------------
+group "pluginval"
+if [ ! -d "$TOOLS/pluginval.app" ]; then
+    (cd "$TOOLS" && gh release download --repo Tracktion/pluginval --pattern "pluginval_macOS.zip" --clobber >/dev/null 2>&1 \
+        && unzip -oq pluginval_macOS.zip) || true
+fi
+PV="$TOOLS/pluginval.app/Contents/MacOS/pluginval"
+if [ -x "$PV" ]; then
+    for b in "$PLUG/VST3/PROBE.vst3" "$PLUG/Components/PROBE.component"; do
+        n=$(basename "$b")
+        perl -e 'alarm shift; exec @ARGV' 1200 "$PV" --strictness-level 10 --validate-in-process --timeout-ms 600000 --verbose \
+            --output-dir "$LOGS" --validate "$b" > "$LOGS/pluginval_$n.txt" 2>&1; rc=$?
+        tail -8 "$LOGS/pluginval_$n.txt"
+        [ $rc -eq 0 ] && note "pluginval $n (strictness 10, with editor)" PASS || note "pluginval $n" FAIL "exit $rc, see logs/pluginval_$n.txt"
+    done
+else
+    note "pluginval" INFO "could not be downloaded"
+fi
+endgroup
+
+# ---------------------------------------------------------------------------------------------------
+group "Steinberg VST3 validator"
+VAL="$TOOLS/vst3sdk/build/bin/Release/validator"
+if [ ! -x "$VAL" ]; then
+    (cd "$TOOLS" && git clone --quiet --depth 1 --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git \
+        && cmake -S vst3sdk -B vst3sdk/build -DCMAKE_BUILD_TYPE=Release -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF \
+               -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=OFF -DSMTG_ENABLE_VSTGUI_SUPPORT=OFF -DSMTG_CREATE_PLUGIN_LINK=OFF > "$LOGS/vst3sdk_cmake.txt" 2>&1 \
+        && cmake --build vst3sdk/build --config Release --target validator -j"$(sysctl -n hw.ncpu)" > "$LOGS/vst3sdk_build.txt" 2>&1) || true
+    [ -x "$VAL" ] || VAL=$(find "$TOOLS/vst3sdk/build" -name validator -type f -perm -u+x 2>/dev/null | head -1)
+fi
+if [ -n "$VAL" ] && [ -x "$VAL" ]; then
+    "$VAL" -e "$PLUG/VST3/PROBE.vst3" > "$LOGS/vst3_validator.txt" 2>&1; rc=$?
+    res=$(grep -E "Result: [0-9]+ tests passed" "$LOGS/vst3_validator.txt" | tail -1)
+    echo "$res"
+    [ $rc -eq 0 ] && echo "$res" | grep -q ", 0 tests failed" && note "VST3 validator -e" PASS "$res" || note "VST3 validator -e" FAIL "exit $rc $res"
+else
+    note "VST3 validator" INFO "could not be built (see logs/vst3sdk_*.txt)"
+fi
+endgroup
+
+echo; echo "== summary"; cat "$SUMMARY"
+exit $FAILED

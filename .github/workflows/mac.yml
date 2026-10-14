@@ -1,0 +1,70 @@
+name: Mac build (Apple Silicon)
+
+# Builds PROBE for macOS on an Apple Silicon runner (AU, VST3, VST2, CLAP), validates it with auval,
+# pluginval, clap-validator and Steinberg's validator, compares its sound with the Linux x86-64 build,
+# and uploads the Mac package plus all logs as artifacts.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Machine
+        run: |
+          sw_vers; uname -m; sysctl -n machdep.cpu.brand_string; xcrun clang --version | head -1
+
+      - name: Cached test tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            out/tools/vst3sdk/build/bin
+            out/tools/pluginval.app
+            out/tools/clap-validator
+          key: mac-test-tools-v1
+
+      - name: Build
+        run: tools/mac/build.sh 2>&1 | tee build.log | grep -E "error|warning: |Creating|^-|^d" || true; test -f bin/PROBE.component/Contents/MacOS/PROBE
+
+      - name: Checks
+        run: tools/mac/ci.sh
+
+      - name: Package
+        if: always()
+        run: tools/mac/package.sh
+
+      - name: Upload package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PROBE-mac
+          path: out/package/*.zip
+          if-no-files-found: warn
+
+      - name: Upload logs and renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PROBE-mac-checks
+          path: |
+            build.log
+            out/summary.txt
+            out/logs
+            out/renders
+          if-no-files-found: warn

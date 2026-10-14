@@ -1,0 +1,62 @@
+# Render test for host_clap / host_au: factory sounds, chords, controllers, POLY. Same timing in both hosts.
+quiet
+program 8
+render 20
+midi 90 30 64
+render 300
+midi 90 37 50
+render 250
+midi b0 01 50
+midi e0 00 50
+render 300
+midi 80 30 00
+midi 80 37 00
+render 600
+program 31
+render 20
+midi 90 3c 70
+midi 90 40 60
+midi 90 43 58
+render 700
+midi b0 40 7f
+midi 80 3c 00
+midi 80 40 00
+midi 80 43 00
+render 300
+midi b0 40 00
+render 900
+program 49
+render 20
+midi 90 2b 7f
+render 500
+midi e0 7f 7f
+render 300
+midi 80 2b 00
+render 700
+program 18
+render 20
+midi 90 34 64
+render 600
+midi 80 34 00
+render 800
+program 61
+render 20
+midi 90 3c 50
+midi 90 43 50
+render 1200
+midi 80 3c 00
+midi 80 43 00
+render 1500
+param 122 1
+program 10
+render 20
+midi 90 48 64
+render 100
+midi 80 48 00
+midi 90 4c 64
+render 100
+midi 80 4c 00
+midi 90 4f 64
+render 100
+midi 80 4f 00
+render 1500

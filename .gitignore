@@ -1,0 +1,7 @@
+/bin/
+/build/
+/out/
+/dpf/build/
+*.o
+*.d
+.DS_Store
