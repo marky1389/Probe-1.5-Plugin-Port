@@ -182,6 +182,8 @@ if [ -x "$PV" ]; then
         perl -e 'alarm shift; exec @ARGV' 2400 "$PV" --strictness-level 10 --validate-in-process --timeout-ms 600000 --verbose \
             --repeat 3 --randomise --output-dir "$LOGS" --validate "$b" > "$LOGS/pluginval_$n.txt" 2>&1; rc=$?
         tail -8 "$LOGS/pluginval_$n.txt"
+        # pluginval names its own log after the maker, whose colon artifact uploads do not accept
+        for f in "$LOGS"/*:*; do [ -e "$f" ] && mv "$f" "${f//:/-}"; done
         [ $rc -eq 0 ] && note "pluginval $n (strictness 10, with editor, 3 rounds)" PASS || note "pluginval $n" FAIL "exit $rc, see logs/pluginval_$n.txt"
     done
 else
