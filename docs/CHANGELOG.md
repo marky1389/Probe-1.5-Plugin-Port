@@ -12,14 +12,15 @@ Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as v
 
 **Changed**
 - The Mac download is one folder, *PROBE 1.5 for Mac*: the two plug-ins, the installer, "Read me first.txt" (installing, finding PROBE in the DAW, uninstalling), the manual (Manual.txt) and this list (Changes.txt).
-- Plugin version 1.5.7. The Windows and Linux downloads of CLv6 stay current; the two fixes below are in the source and come to them with their next build.
+- Plugin version 1.5.7 on all three systems; the Windows and Linux downloads keep their CLv6 layout.
 
-**Fixed** (plugin framework)
+**Fixed** (plugin framework, all systems)
 - **VST3:** after a project or a saved preset was loaded, the host's program display ("Current Program") still showed the program chosen before.
 - **CLAP / VST3:** a project state handed over by the host in small pieces could lose part of the sound.
 
 **Verified**
 - On a GitHub-hosted Apple Silicon Mac (macOS 15): see README-PORTING.md, section 10. In short: both bundles arm64 with valid signatures; the VST2 renders the same as the CLAP build of the same source, and like the Linux x86-64 build (44.1 kHz bit-identical; 48 kHz within 3.7 × 10⁻⁹, 166 dB below the peak); the VST2 state comes back byte for byte; the editor opens in a VST2 host window, draws the panel, and opens PARM, the panel menu (Control-click) and About; pluginval at strictness 10 with its editor tests passes the VST3, three rounds; Steinberg's validator 537/537; the installer puts both plug-ins in place with valid signatures.
+- Windows and Linux builds of the same source: VST3 validator 537/537 (Windows under Wine); on Linux the VST2 and the CLAP render the test phrase bit-identically to the CLv6 build.
 
 ---
 
