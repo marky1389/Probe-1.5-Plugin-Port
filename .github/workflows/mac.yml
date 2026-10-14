@@ -40,7 +40,10 @@ jobs:
           key: mac-test-tools-v1
 
       - name: Build
-        run: tools/mac/build.sh 2>&1 | tee build.log | grep -E "error|warning: |Creating|^-|^d" || true; test -f bin/PROBE.component/Contents/MacOS/PROBE
+        run: |
+          if ! tools/mac/build.sh > build.log 2>&1; then tail -100 build.log; exit 1; fi
+          grep -E "warning: " build.log | grep -v "/dpf/" | head -60 || true
+          tail -15 build.log
 
       - name: Checks
         run: tools/mac/ci.sh
