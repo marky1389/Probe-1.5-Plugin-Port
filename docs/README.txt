@@ -2,8 +2,8 @@ PROBE 1.5 CLv7 - plugin port of Synoptic's "PROBE The Virtual Analog Studio" (19
 ================================================================================
 
 The synthesizer engine, sound format, control panel and step sequencer of ptvas-15.exe,
-rebuilt as a VST3 / VST2 / CLAP instrument for Windows, Mac and Linux, and as an Audio
-Unit on the Mac. The DSP was reverse engineered from the
+rebuilt as a VST3 / VST2 / CLAP instrument for Windows and Linux, and as a VST3 / VST2
+instrument for the Mac (Apple Silicon). The DSP was reverse engineered from the
 original code and checked against it sample by sample, and the panel is drawn from the
 original bitmaps with the original drawing routines, so it looks and sounds like the 1998
 program. README-PORTING.md describes how the port was made and verified, and
@@ -16,23 +16,26 @@ the sequencer's drum kits) is built into the binary. There are no extra files to
 
 INSTALL
 -------
-Each download holds one folder with the plug-ins for one system and "Read me first.txt",
-which has the steps in detail. Use the folder for your system: the Windows, Mac and Linux
-files do not load on another system.
+Use the download for your system: the Windows, Mac and Linux files do not load on another
+system.
 
-Windows (64-bit Windows 10 / 11)
-  PROBE.vst3 (copy the whole folder)  to  C:\Program Files\Common Files\VST3
-  PROBE.clap                          to  C:\Program Files\Common Files\CLAP
-  PROBE.dll (VST2)                    to  your DAW's VST2 folder
-Mac (Apple Silicon, macOS 11 or newer)
-  Double-click "Install PROBE.pkg" (all four formats into /Library/Audio/Plug-Ins), or copy
-  PROBE.component, PROBE.vst3, PROBE.vst and PROBE.clap into the Components, VST3, VST and
-  CLAP folders of ~/Library/Audio/Plug-Ins. PROBE is not notarized by Apple: see
-  "Read me first.txt" for the one-time approval.
-Linux (x86-64)
-  PROBE.vst3 (the whole folder) to ~/.vst3, PROBE.clap to ~/.clap, PROBE.so (VST2) to ~/.vst
+Windows (64-bit Windows 10 / 11), folder Windows-x64
+  VST3 (recommended): the folder VST3\PROBE.vst3  to  C:\Program Files\Common Files\VST3
+  VST2: VST2\PROBE.dll to your DAW's VST2 folder
+  CLAP: CLAP\PROBE.clap to C:\Program Files\Common Files\CLAP
+Mac (Apple Silicon, macOS 11 or newer), folder "PROBE 1.5 for Mac"
+  Double-click "Install PROBE.pkg" (PROBE.vst3 and PROBE.vst into /Library/Audio/Plug-Ins),
+  or copy PROBE.vst3 and PROBE.vst into the VST3 and VST folders of ~/Library/Audio/Plug-Ins.
+  PROBE is not notarized by Apple: "Read me first.txt" in that folder shows the one-time
+  approval. Logic Pro and GarageBand load only Audio Units, so they do not list PROBE.
+  On the Mac, Control-click (or a two-finger click) is the right click, and Command does
+  what Ctrl does in this manual.
+Linux (x86-64), folder Linux-x64
+  VST3\PROBE.vst3 (the whole folder) to ~/.vst3, CLAP\PROBE.clap to ~/.clap,
+  VST2\PROBE.so to ~/.vst
 Then let your DAW rescan its plug-ins. PROBE appears as the instrument "PROBE 1.5" by
-"PROBE port (orig. Synoptic)". Replace an older PROBE completely (delete the old one first).
+"PROBE 1.5 port (original: Synoptic)". Replace an older PROBE completely (delete the old one
+first).
 
 
 USING IT IN A DAW
@@ -45,8 +48,9 @@ MIDI     All channels: note on/off, velocity, polyphonic and channel aftertouch,
          sounding until the pedal comes up.
 Controls Every panel control is a host parameter and can be automated, MIDI-learned
          and recorded; panel edits are reported to the host as gestures.
-Sounds   The 72 factory sounds are the plugin's programs (preset list), and are also in
-         the bank list that opens when you click the sound name tab under the keyboard.
+Sounds   The 72 factory sounds are the plugin's programs (the host's preset list, in VST3
+         and CLAP; the VST2 version has no host programs), and are also in the bank list
+         that opens when you click the sound name tab under the keyboard.
          The whole sound (including additive harmonics and recorded arpeggios) is saved
          with your project. Sounds can be changed while notes are playing.
          PROBE ignores a host that sends the program that is already selected again (some

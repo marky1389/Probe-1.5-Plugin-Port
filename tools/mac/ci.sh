@@ -121,10 +121,10 @@ c=$(changed "$L" 2); over "$c" 5 && note "PARM opens the Parameters dialog" PASS
                                   || note "PARM opens the Parameters dialog" FAIL "${c:-no} change, see renders/editor-2.png"
 c=$(changed "$L" 3); over "$c" 0.5 && note "Control-click on the panel opens its menu" PASS "$c % changed" \
                                     || note "Control-click on the panel opens its menu" FAIL "${c:-no} change, see renders/editor-3.png"
-c=$(changed "$L" 4); over "$c" 0.5 && note "right button on the panel opens its menu" PASS "$c % changed" \
-                                    || note "right button on the panel opens its menu" INFO "${c:-no} change (a synthetic right button), see renders/editor-4.png"
-c=$(changed "$L" 5); over "$c" 5 && note "About PROBE... shows the splash screen" PASS "$c % changed" \
-                                  || note "About PROBE... shows the splash screen" FAIL "${c:-no} change, see renders/editor-5.png"
+c=$(changed "$L" 4); over "$c" 5 && note "About PROBE... shows the splash screen" PASS "$c % changed" \
+                                  || note "About PROBE... shows the splash screen" FAIL "${c:-no} change, see renders/editor-4.png"
+c=$(changed "$L" 5); [ -n "$c" ] && ! over "$c" 0.5 && note "the panel is back after About closes" PASS "$c % differs" \
+                                  || note "the panel is back after About closes" FAIL "${c:-no} change, see renders/editor-5.png"
 if [ -d bin-test/PROBE.vst ]; then
     shots test bin-test/PROBE.vst "$R/editor-test"; rc=$?
     lit=$(grep -E "^capture 1: OpenGL frame" "$LOGS/ui_test.txt" | sed -E 's/.*, ([0-9.]+) % non-black.*/\1/')

@@ -2,7 +2,7 @@
 
 *Release: PROBE 1.5 CLv7 (see CHANGELOG.md for the history of the port).*
 
-This document describes how Synoptic's *PROBE – The Virtual Analog Studio* 1.5 (1998, `ptvas-15.exe`) was turned into the VST3 / VST2 / CLAP instrument in this package, for Windows, macOS and Linux, and into an Audio Unit on macOS. It covers what was in the original archive, how the program was analysed, how the port is built, how it was checked against the original, and where it deliberately differs. Section 8 describes the sequencer, arpeggiator clock, VCO panning and DC protection added in CLv5, section 9 the changes of CLv6, section 10 the macOS version (CLv7).
+This document describes how Synoptic's *PROBE – The Virtual Analog Studio* 1.5 (1998, `ptvas-15.exe`) was turned into the VST3 / VST2 / CLAP instrument in this package, for Windows and Linux, and the VST3 / VST2 instrument for macOS (Apple Silicon). It covers what was in the original archive, how the program was analysed, how the port is built, how it was checked against the original, and where it deliberately differs. Section 8 describes the sequencer, arpeggiator clock, VCO panning and DC protection added in CLv5, section 9 the changes of CLv6, section 10 the macOS version (CLv7).
 
 The goal throughout was the same program with the same sound, running inside a DAW. Nothing was redesigned from scratch: the engine is the original code translated function by function, and the panel is drawn from the original bitmaps by the original drawing routines.
 
@@ -124,7 +124,7 @@ Only whole zoom factors are pixel-exact: at 200 % every panel pixel is a 2 × 2 
 | CLv5: factory sounds with the new options off, and with VCO panning on and the VCOs centred | bit-identical to CLv4 (the four sounds that start with the arpeggiator on are excluded: its behaviour changed on purpose) |
 | CLv5: sequencer, arpeggiator, panning, DC protection | see section 8 |
 | CLv6: per-voice control grid, POLY, pan destinations, panel changes | see section 9 |
-| CLv7: macOS (Apple Silicon) build: sound against the x86-64 builds, auval, pluginval, validators | see section 10 |
+| CLv7: macOS (Apple Silicon) build: sound against the x86-64 builds, state, editor, pluginval, validator | see section 10 |
 
 ---
 
@@ -162,7 +162,7 @@ Parameter values (CLv5 / CLv6):
 - the CLAP wrapper's `requestParameterValueChange` returned without doing anything, so values the plugin changes itself (the arpeggiator's START / MEM interlock, CC10 pan, the sequencer's controller lane on tab 1, the PARM preferences a host may not change) never reached the host or the editor in CLAP; they are now sent as parameter events and to the editor (CLv6).
 
 CLv7, found with pluginval and clap-validator:
-- the Audio Unit wrapper told its editor about a parameter change by calling the editor's listener on the thread that made the change: the host's automation thread, or the audio thread for changes the plugin makes itself. Editor code then ran at the same time as the editor drawing on the main thread (pluginval's *Editor Automation* test crashed in one of its runs), and the audio thread waited on editor code. These notifications are now only flagged there, lock-free, and the editor's idle timer has them delivered on the main thread. The wrapper's list of property listeners, which the editor changes when it opens and closes while other threads notify, is now protected (other threads never wait for it);
+- after a state load the VST3 wrapper restored the program but left its "Current Program" parameter on the value before, so the host showed the wrong program (pluginval's state test);
 - the CLAP and VST3 wrappers read a saved state correctly only when the host hands it over in large pieces: with small pieces (clap-validator reads 17 bytes at a time) a byte left over from the previous piece could end a name or value early, and part of the state was lost. A string now only ends inside the bytes just read.
 
 Window scaling (CLv4): DPF creates the editor window at the screen's scale factor, and its "automatically scale" option then scaled it a second time, so a 150 % screen opened the panel at 225 %. The editor now takes the window as created and sets its own size constraints (aspect ratio, 1:1 minimum). DPF also answers a CLAP host's early size query with the unscaled default; the editor sends one size request when it starts, so the host's window matches. Both are handled in the plugin's editor wrapper; the framework itself is unchanged.
@@ -182,11 +182,11 @@ make -C plugin
 # Windows (cross-compile)
 make -C plugin WINDOWS=true CC=x86_64-w64-mingw32-gcc-posix CXX=x86_64-w64-mingw32-g++-posix
 
-# macOS (Xcode command line tools): AU, VST3, VST2 and CLAP for Apple Silicon, ad-hoc signed
+# macOS (Xcode command line tools): VST3 and VST2 for Apple Silicon (and the CLAP the checks use), ad-hoc signed
 tools/mac/build.sh
 ```
 
-The VST3, VST2 and CLAP binaries (and on macOS the Audio Unit) are written to `bin/`. The GitHub workflow `.github/workflows/mac.yml` builds the macOS version on an Apple Silicon runner and checks it (section 10). `tools/embed.py` and `tools/embed_tables.py` regenerate the embedded data from an original PROBE 1.5 installation; `tools/embed_songs.py <ProbeDir>/Sequence plugin/DemoSongs.cpp` and `tools/embed_samples.py <ProbeDir>/Wave src/engine/SampleKit.cpp` regenerate the demo songs and samples (run them with `python3 -I`).
+The binaries are written to `bin/`. The GitHub workflow `.github/workflows/mac.yml` builds the macOS version on an Apple Silicon runner and checks it (section 10). `tools/embed.py` and `tools/embed_tables.py` regenerate the embedded data from an original PROBE 1.5 installation; `tools/embed_songs.py <ProbeDir>/Sequence plugin/DemoSongs.cpp` and `tools/embed_samples.py <ProbeDir>/Wave src/engine/SampleKit.cpp` regenerate the demo songs and samples (run them with `python3 -I`).
 
 ---
 
@@ -297,25 +297,30 @@ The PARM setting is now an on/off switch, and the TEMPO display picks the note v
 
 ## 10. CLv7: macOS
 
-The macOS version is the same source built with Apple's Clang for Apple Silicon (arm64, macOS 11 or newer): an Audio Unit (`PROBE.component`, DPF's AU wrapper, type `aumu`, subtype `Pr15`, manufacturer `PrbP`), VST3, VST2 (`PROBE.vst`) and CLAP. `tools/mac/build.sh` builds and signs them; the workflow `.github/workflows/mac.yml` does that on a GitHub-hosted Apple Silicon Mac, runs the checks below (`tools/mac/ci.sh`) and packages the result (`tools/mac/package.sh`).
+The macOS version is the same source built with Apple's Clang for Apple Silicon (arm64, macOS 11 or newer) as VST3 and VST2 (`PROBE.vst`); a CLAP build of it is made for the checks only. `tools/mac/build.sh` builds and signs them; the workflow `.github/workflows/mac.yml` does that on a GitHub-hosted Apple Silicon Mac, runs the checks below (`tools/mac/ci.sh`), packages the result (`tools/mac/package.sh`) and pushes everything to the branch `mac-build`.
 
-**Floating point.** The x86-64 builds compute with SSE2 doubles and never fuse a multiplication and an addition. Clang for arm64 fuses `a * b + c` into one instruction (rounded once instead of twice) unless told not to, and `-fno-fast-math` restores that default: the makefile now puts `-ffp-contract=off` after it, and the check disassembles the engine's object files and finds no fused instruction. Denormals: the plugin flushes them to zero while it renders, on x86 through the SSE control register and on arm64 through FPCR.FZ, which treats denormal inputs and results the same way. `long double` is 80-bit on x86-64 and 64-bit on arm64; it is only used to generate the wavetables, which at 44.1 kHz are the original's own files, so it matters only at other sample rates, in the last bit of some table values.
+**Floating point.** The x86-64 builds compute with SSE2 doubles and never fuse a multiplication and an addition. Clang for arm64 fuses `a * b + c` into one instruction (rounded once instead of twice) unless told not to, and `-fno-fast-math` restores that default: the makefile puts `-ffp-contract=off` after it, and the check disassembles the engine's object files and finds no fused instruction. Denormals: the plugin flushes them to zero while it renders, on x86 through the SSE control register and on arm64 through FPCR.FZ. `long double` is 80-bit on x86-64 and 64-bit on arm64; it is only used to generate the wavetables, which at 44.1 kHz are the original's own files, so it matters only at other sample rates, in the last bit of some table values.
 
-**Packaging.** The bundles are signed ad hoc (Apple Silicon runs no unsigned code; the signature seals the bundle's Info.plist); they are not notarized, which needs a paid Apple developer account, so macOS asks once before opening the installer or loading a downloaded plug-in ("Read me first.txt"). `Install PROBE.pkg` puts the four bundles into /Library/Audio/Plug-Ins with a component list that never relocates them to another copy on the Mac. DPF's generic Info.plist gives the VST3, VST2 and CLAP bundles one identifier and version 1.0; each now has its own identifier and the plug-in's version. Audio Unit names are "manufacturer: name" and hosts split them at the first colon, so the maker name no longer contains one ("PROBE port (orig. Synoptic)"; it also fits VST2's 31 characters). PARM settings are kept in ~/Library/Application Support/PROBE.
+**Editor.** DPF draws through OpenGL in an `NSOpenGLView` (pugl). pugl asked only for a hardware-accelerated pixel format, and a Mac without one (the GitHub runner is a virtual machine) got no pixel format and an empty window; it now falls back to the same format from any renderer, Apple's software renderer included. On the Mac, Control + left click is the right click (DPF passes it on as a left click with Control), and Command does what Ctrl does elsewhere (the sequencer, Ctrl + wheel on the keyboard): both are mapped in the plugin's editor wrapper.
 
-**Checks** on the GitHub Apple Silicon runner (macOS 15):
+**Packaging.** The bundles are signed ad hoc (Apple Silicon runs no unsigned code; the signature seals the bundle's Info.plist); they are not notarized, which needs a paid Apple developer account, so macOS asks once before opening the installer ("Read me first.txt"). `Install PROBE.pkg` puts both bundles into /Library/Audio/Plug-Ins with a component list that never relocates them to another copy on the Mac; files an installer writes carry no download mark, so DAWs load them without a further step. DPF's generic Info.plist gives the bundles one identifier and version 1.0; each now has its own identifier and the plug-in's version. PARM settings are kept in ~/Library/Application Support/PROBE. DPF's VST2 wrapper has no host programs (on every system); `tools/mac/host_vst2.cpp` loads factory sounds through the plugin's `patch` state instead, which is the same decode-and-apply path as a program change.
+
+**Checks** on the GitHub Apple Silicon runner (macOS 15.7), release build:
 
 | Check | Result |
 |---|---|
 | Bundles | arm64, signature valid (`codesign --verify --strict`), Info.plist valid |
 | Fused multiply-adds in the engine's object code | none |
-| Same render through the AU and the CLAP build (6 factory sounds, chords, controllers, POLY; 44.1 and 48 kHz) | bit-identical |
-| CLAP render against the Linux x86-64 build, 44.1 kHz | bit-identical |
-| CLAP render against the Linux x86-64 build, 48 kHz (generated wavetables) | 56 of 1,048,576 samples differ, by at most 3.7 × 10⁻⁹ (166 dB below the peak) |
+| Same render through the VST2 and the CLAP build (6 factory sounds, chords, controllers, POLY; 44.1 and 48 kHz) | bit-identical |
+| VST2 render against the Linux x86-64 build, 44.1 kHz | bit-identical |
+| VST2 render against the Linux x86-64 build, 48 kHz (generated wavetables) | 56 of 1,048,576 samples differ, by at most 3.7 × 10⁻⁹ (166 dB below the peak) |
 | Engine regression (68 factory sounds, 130,000 frames each) against the Linux x86-64 build | 65 sounds bit-identical; three differ by at most 3 × 10⁻⁸ (144 dB below their peak), from the last bit of the system's math functions |
-| Apple `auval`, and `auval -strict` | passed (warnings only for the four PARM preferences, which hosts may not change by design) |
-| pluginval, strictness 10 with the editor tests, AU and VST3 | see CHANGELOG.md for the release's run |
+| VST2 state: saved, another sound loaded, loaded again, saved | the same 5,552 bytes |
+| Editor in a VST2 host window (`tools/mac/ui_vst2.mm`) | opens at 789 × 466; PARM opens the Parameters dialog, Control-click the panel menu, its About the splash screen; closes cleanly |
+| Editor's OpenGL frame read back (test build) | the panel, 94 % of the frame drawn (Apple Software Renderer) |
+| pluginval, strictness 10 with the editor tests, VST3, three rounds | passed |
 | Steinberg VST3 validator, extended | 537/537 |
-| clap-validator | see CHANGELOG.md for the release's run |
-| Editor in an AU host window | the panel draws; PARM and the right-click menu open where they are clicked |
+| clap-validator (CLAP build of the same source) | 18 passed, 3 skipped, 0 failed |
+| `Install PROBE.pkg` installed on the runner | both bundles in /Library/Audio/Plug-Ins, signatures valid, no download mark |
 
+Not covered by the runner: a 2x (Retina) screen (its virtual display has no such mode; DPF creates the window at the screen's scale and the editor draws at whatever size the window has, as on scaled Windows screens), and real DAWs.

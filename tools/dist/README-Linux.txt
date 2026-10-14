@@ -16,7 +16,7 @@ INSTALL
 
 
 WHERE TO FIND IT
-  An instrument named "PROBE 1.5" by "PROBE port (orig. Synoptic)".
+  An instrument named "PROBE 1.5" by "PROBE 1.5 port (original: Synoptic)".
 
 
 UNINSTALL

@@ -1,6 +1,6 @@
 // Opens PROBE's VST2 editor in a window, as a VST host on macOS does (effEditOpen with an NSView), and runs
 // the application normally. It takes screenshots of the window: the panel; after a click on PARM; after a
-// Control-click on the empty panel; after a right-button click there; after "About PROBE..." in that menu.
+// Control-click on the empty panel (its menu); after "About PROBE..." in that menu; after closing About.
 // Each screenshot after the first reports how much of the window changed. With a test build (PROBE_TEST_HOOKS) and PROBE_TEST_GLDUMP set, each
 // screenshot also gets the frame the editor last drew, read back from OpenGL (out-prefix-N-gl.png), which
 // shows the drawing even where a virtual machine's screen capture leaves OpenGL content out.
@@ -157,47 +157,23 @@ static void capture(int n)
     fflush(stdout);
 }
 
-// a click at panel coordinates (top-left origin, in points): the left button, the left button with Control
-// held, or the right button (made through Quartz, as the hardware does, so it carries button number 1)
-enum Click { kLeft, kControl, kRight };
+// a click at panel coordinates (top-left origin, in points): the left button, or the left button with Control
+// held, the Mac's right click. (AppKit cannot make a right-button event with the button number the hardware
+// gives it, so the right button itself is left to real mice: pugl hands both to the panel as the right button.)
+enum Click { kLeft, kControl };
 static void click(double x, double y, Click kind)
 {
     const NSRect content = [gWin contentRectForFrameRect:gWin.frame];
     const NSPoint p = NSMakePoint(x, content.size.height - y);
-    NSEvent* e1 = nil;
-    NSEvent* e2 = nil;
-    if (kind == kRight) {
-        // the point in global display coordinates (top-left origin)
-        const CGFloat top = NSMaxY([NSScreen screens][0].frame);
-        const CGPoint g = CGPointMake(content.origin.x + p.x, top - (content.origin.y + p.y));
-        CGEventRef d = CGEventCreateMouseEvent(nullptr, kCGEventRightMouseDown, g, kCGMouseButtonRight);
-        CGEventRef u = CGEventCreateMouseEvent(nullptr, kCGEventRightMouseUp, g, kCGMouseButtonRight);
-        CGEventSetIntegerValueField(d, kCGMouseEventWindowUnderMousePointer, gWin.windowNumber);
-        CGEventSetIntegerValueField(u, kCGMouseEventWindowUnderMousePointer, gWin.windowNumber);
-        CGEventSetIntegerValueField(d, kCGMouseEventWindowUnderMousePointerThatCanHandleThisEvent, gWin.windowNumber);
-        CGEventSetIntegerValueField(u, kCGMouseEventWindowUnderMousePointerThatCanHandleThisEvent, gWin.windowNumber);
-        NSEvent* q1 = [NSEvent eventWithCGEvent:d];
-        NSEvent* q2 = [NSEvent eventWithCGEvent:u];
-        CFRelease(d); CFRelease(u);
-        // the same event for this window (window-relative location), keeping the button number
-        e1 = [NSEvent mouseEventWithType:NSEventTypeRightMouseDown location:p modifierFlags:0 timestamp:q1.timestamp
-                            windowNumber:gWin.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1.0];
-        printf("right button: Quartz event button %ld, window %ld; AppKit event button %ld\n", (long)q1.buttonNumber,
-               (long)q1.windowNumber, (long)e1.buttonNumber);
-        if (e1.buttonNumber != 1) { e1 = q1; e2 = q2; }   // AppKit's event lacks the number: post Quartz's own
-        else e2 = [NSEvent mouseEventWithType:NSEventTypeRightMouseUp location:p modifierFlags:0 timestamp:q2.timestamp
+    const NSEventModifierFlags m = kind == kControl ? NSEventModifierFlagControl : 0;
+    const NSTimeInterval t = [[NSProcessInfo processInfo] systemUptime];
+    NSEvent* e1 = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDown location:p modifierFlags:m timestamp:t
+                                 windowNumber:gWin.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1.0];
+    NSEvent* e2 = [NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:p modifierFlags:m timestamp:t + 0.05
                                  windowNumber:gWin.windowNumber context:nil eventNumber:1 clickCount:1 pressure:0.0];
-    } else {
-        const NSEventModifierFlags m = kind == kControl ? NSEventModifierFlagControl : 0;
-        const NSTimeInterval t = [[NSProcessInfo processInfo] systemUptime];
-        e1 = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDown location:p modifierFlags:m timestamp:t
-                            windowNumber:gWin.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1.0];
-        e2 = [NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:p modifierFlags:m timestamp:t + 0.05
-                            windowNumber:gWin.windowNumber context:nil eventNumber:1 clickCount:1 pressure:0.0];
-    }
     [NSApp postEvent:e1 atStart:NO];
     [NSApp postEvent:e2 atStart:NO];
-    printf("%s click at %.0f, %.0f\n", kind == kRight ? "right" : kind == kControl ? "control" : "left", x, y);
+    printf("%s click at %.0f, %.0f\n", kind == kControl ? "control" : "left", x, y);
     fflush(stdout);
 }
 
@@ -301,12 +277,10 @@ int main(int argc, char** argv)
         after(2.0, ^{ describeViews(gHolder, 0); capture(1); click(678, 341, kLeft); });   // PARM: the Parameters dialog
         after(3.5, ^{ capture(2); click(394, 411, kLeft); });                              // its OK button
         after(4.5, ^{ click(100, 160, kControl); });                                      // Control-click on the empty panel
-        after(5.5, ^{ capture(3); click(400, 200, kLeft); });                              // close the menu
-        after(6.5, ^{ click(100, 160, kRight); });                                        // the right button there
-        after(7.5, ^{ capture(4); click(130, 282, kLeft); });                              // "About PROBE..."
-        after(8.5, ^{ capture(5); click(400, 200, kLeft); });                              // close the About window
-        after(9.5, ^{ capture(6); });
-        after(10.0, ^{
+        after(5.5, ^{ capture(3); click(130, 282, kLeft); });                              // its "About PROBE..."
+        after(6.5, ^{ capture(4); click(400, 200, kLeft); });                              // close the About window
+        after(7.5, ^{ capture(5); });
+        after(8.0, ^{
             [idle invalidate];
             fx->dispatcher(fx, effEditClose, 0, 0, nullptr, 0.0f);
             [gWin orderOut:nil];
