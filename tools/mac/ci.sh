@@ -91,11 +91,12 @@ endgroup
 group "editor screenshot"
 clang++ -std=gnu++17 -fobjc-arc tools/mac/ui_shot.mm -framework Cocoa -framework AudioToolbox -framework AudioUnit \
     -o "$TOOLS/ui_shot" >> "$LOGS/hosts_build.txt" 2>&1
-HOME="$RH" "$TOOLS/ui_shot" bin/PROBE.component "$R/editor.png" 4 > "$LOGS/ui_shot.txt" 2>&1; rc=$?
-cat "$LOGS/ui_shot.txt"
-if [ $rc -eq 0 ] && [ -s "$R/editor.png" ]; then note "editor opens in an AU host window" PASS "$(sips -g pixelWidth -g pixelHeight "$R/editor.png" | tail -2 | tr -s ' \n' ' ')"
-elif grep -q "screencapture" "$LOGS/ui_shot.txt"; then note "editor opens in an AU host window" INFO "opened, but no screenshot (exit $rc)"
-else note "editor opens in an AU host window" FAIL "exit $rc, see logs/ui_shot.txt"; fi
+HOME="$RH" "$TOOLS/ui_shot" bin/PROBE.component "$R/editor" > "$LOGS/ui_shot.txt" 2>&1; rc=$?
+grep -v "TODO" "$LOGS/ui_shot.txt"
+if [ $rc -eq 0 ] && [ -s "$R/editor-1.png" ] && [ -s "$R/editor-2.png" ] && [ -s "$R/editor-3.png" ]; then
+    note "editor in an AU host window (panel, PARM, menu)" PASS "screenshots in renders/"
+elif [ -s "$R/editor-1.png" ]; then note "editor in an AU host window" INFO "exit $rc, some screenshots missing"
+else note "editor in an AU host window" FAIL "exit $rc, see logs/ui_shot.txt"; fi
 endgroup
 
 # ---------------------------------------------------------------------------------------------------
@@ -150,10 +151,11 @@ PV="$TOOLS/pluginval.app/Contents/MacOS/pluginval"
 if [ -x "$PV" ]; then
     for b in "$PLUG/VST3/PROBE.vst3" "$PLUG/Components/PROBE.component"; do
         n=$(basename "$b")
-        perl -e 'alarm shift; exec @ARGV' 1200 "$PV" --strictness-level 10 --validate-in-process --timeout-ms 600000 --verbose \
-            --output-dir "$LOGS" --validate "$b" > "$LOGS/pluginval_$n.txt" 2>&1; rc=$?
+        # three rounds in random order: a crash that depends on timing shows up more reliably
+        perl -e 'alarm shift; exec @ARGV' 2400 "$PV" --strictness-level 10 --validate-in-process --timeout-ms 600000 --verbose \
+            --repeat 3 --randomise --output-dir "$LOGS" --validate "$b" > "$LOGS/pluginval_$n.txt" 2>&1; rc=$?
         tail -8 "$LOGS/pluginval_$n.txt"
-        [ $rc -eq 0 ] && note "pluginval $n (strictness 10, with editor)" PASS || note "pluginval $n" FAIL "exit $rc, see logs/pluginval_$n.txt"
+        [ $rc -eq 0 ] && note "pluginval $n (strictness 10, with editor, 3 rounds)" PASS || note "pluginval $n" FAIL "exit $rc, see logs/pluginval_$n.txt"
     done
 else
     note "pluginval" INFO "could not be downloaded"

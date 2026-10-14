@@ -1633,7 +1633,9 @@ public:
                 buffer[read] = orig;
 
                 // if buffer offset points to null, we found the end of a string, lets check
-                if (buffer[i] == '\0')
+                // (only within the bytes just read: a host may hand the state over in small pieces, and a
+                // string that continues in the next piece must not be ended by a stale byte past them)
+                if (i < read && buffer[i] == '\0')
                 {
                     // special keys
                     if (key == "__dpf_state_begin__")

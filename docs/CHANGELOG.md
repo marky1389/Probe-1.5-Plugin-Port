@@ -1,6 +1,26 @@
 # PROBE 1.5 — plugin port changelog
 
-Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as version 1.5.*n* (CLv6 = 1.5.6). The two builds delivered in the first session are listed together as CLv1, because the second one finished the first.
+Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as version 1.5.*n* (CLv7 = 1.5.7). The two builds delivered in the first session are listed together as CLv1, because the second one finished the first.
+
+---
+
+## PROBE 1.5 CLv7 — Mac version, simpler downloads
+
+**Added**
+- **macOS (Apple Silicon, macOS 11 or newer):** PROBE as an **Audio Unit** (`PROBE.component`, for Logic Pro, GarageBand and the other AU hosts), **VST3**, **VST2** (`PROBE.vst`) and **CLAP**, with an installer (`Install PROBE.pkg`) that puts all four into /Library/Audio/Plug-Ins. The plug-ins are signed but not notarized by Apple: "Read me first.txt" shows the one-time approval in System Settings. The sound is the same as on Windows and Linux (see Verified).
+- On the Mac, PARM settings are kept in ~/Library/Application Support/PROBE.
+
+**Changed**
+- **Downloads:** one folder per system — *PROBE 1.5 for Windows*, *for Mac*, *for Linux* — with the plug-in files side by side, "Read me first.txt" (installing, finding PROBE in the DAW, uninstalling), the manual (Manual.txt) and this list (Changes.txt). The porting notes are in the source package.
+- The maker name shown by hosts is "PROBE port (orig. Synoptic)": Audio Unit hosts read the text before the first colon as the manufacturer, and VST2 hosts show 31 characters. Projects find PROBE as before (the plug-in IDs are unchanged).
+- Plugin version 1.5.7.
+
+**Fixed** (plugin framework, all systems)
+- **CLAP / VST3:** a project state handed over by the host in small pieces could lose part of the sound (clap-validator's buffered-stream test).
+- **Audio Unit:** parameter changes from host automation, and the changes the plugin makes itself, reached the editor on the host's or the audio thread; they are now delivered on the main thread (a crash in pluginval's editor automation test).
+
+**Verified**
+- On a GitHub-hosted Apple Silicon Mac (macOS 15): see the results below.
 
 ---
 

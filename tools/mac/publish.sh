@@ -12,7 +12,9 @@ cp "$ROOT/build.log" . 2>/dev/null || true
 cp "$ROOT/out/summary.txt" "$ROOT/out/ci-output.txt" "$ROOT/out/package-output.txt" . 2>/dev/null || true
 cp -R "$ROOT/out/logs/." logs/ 2>/dev/null || true
 for f in "$ROOT"/out/renders/*.wav; do [ -f "$f" ] && gzip -9 -c "$f" > "renders/$(basename "$f").gz"; done
-cp "$ROOT/out/renders/sha256.txt" "$ROOT/out/renders/editor.png" renders/ 2>/dev/null || true
+cp "$ROOT/out/renders/sha256.txt" renders/ 2>/dev/null || true
+cp "$ROOT"/out/renders/*.png renders/ 2>/dev/null || true
+cp "$HOME"/Library/Logs/DiagnosticReports/*.ips logs/ 2>/dev/null || true
 # an engine render that differs from the Linux x86-64 reference goes along for a detailed comparison
 if [ -f "$ROOT/out/renders/sha256.txt" ]; then
     while read -r sum file; do
