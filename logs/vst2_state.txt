@@ -1,0 +1,16 @@
+[host] PROBE 1.5 / PROBE 1.5 port (original: Synop / PROBE: id 50723135 version 66823, 1 programs, 135 params, 0 in, 2 out, flags 131, latency 0
+[script 0] quiet
+[script 0] program 8
+[host] program 8 'bass slap' as a patch chunk (3672 bytes) -> 1
+[script 0] render 50
+[script 2560] save /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/chunk_a.bin
+[host] saved 5552 bytes
+[script 2560] program 31
+[host] program 31 'ElecPiano 3' as a patch chunk (3672 bytes) -> 1
+[script 2560] render 50
+[script 5120] load /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/chunk_a.bin
+[host] load 5552 bytes -> 1
+[script 5120] render 50
+[script 7680] save /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/chunk_b.bin
+[host] saved 5552 bytes
+[host] wrote 7680 frames

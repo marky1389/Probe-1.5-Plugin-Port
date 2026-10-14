@@ -1,0 +1,33 @@
+Compiling ProbePlugin.cpp
+Compiling Params.cpp
+Compiling Settings.cpp
+Compiling FactoryData.cpp
+Compiling SeqDoc.cpp
+Compiling DemoSongs.cpp
+Compiling ../src/engine/synth.cpp
+Compiling ../src/engine/seqplay.cpp
+Compiling ../src/engine/sequence.cpp
+Compiling ../src/engine/SampleKit.cpp
+Compiling ../src/engine/dsp.cpp
+Compiling ../src/engine/tables.cpp
+Compiling ../src/engine/patch.cpp
+Compiling ../src/engine/OrigTables44.cpp
+Compiling ProbeUI.cpp
+Compiling ../src/gui/Gui.cpp
+Compiling ../src/gui/Controls.cpp
+Compiling ../src/gui/Dialogs.cpp
+Compiling ../src/gui/Graphics.cpp
+Compiling ../src/gui/AssetsData.cpp
+Compiling ../src/gui/Theme.cpp
+Compiling ../src/gui/ToolWindows.cpp
+Compiling ../src/gui/SeqWindow.cpp
+Compiling ../src/engine/fftin.cpp
+Compiling DistrhoUI_macOS.mm (PROBE)
+In file included from ../src/gui/SeqWindow.cpp:7:
+../src/gui/SeqWindow.h:101:45: warning: private field 'dragX0' is not used [-Wunused-private-field]
+  101 |     int dragT = -1, dragS = -1, dragY0 = 0, dragX0 = 0, dragV0 = 0;
+      |                                             ^
+Compiling DistrhoPluginMain.cpp (VST2)
+Compiling DistrhoUIMain.cpp (VST2)
+1 warning generated.
+Creating VST2 plugin for PROBE

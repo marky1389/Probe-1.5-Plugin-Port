@@ -1,0 +1,29 @@
+screen backing scale 1.0
+editor rect before opening: 789 x 466
+[dpf] createNextWindow 789 466 1.000000
+editor rect after opening: 789 x 466
+[gl] Apple Inc. | Apple Software Renderer | 2.1 APPLE-21.1.1 | viewport 789 x 466, window 789 x 466, scale 1.00
+NSView frame 0,0 789 x 466
+  DGL_1792005410_PuglWrapperView frame 0,0 789 x 466
+    DGL_1792005410_PuglOpenGLView frame 0,0 789 x 466
+      OpenGL view: pixel format yes, context yes, best resolution 1
+capture 1: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-1.png
+capture 1: OpenGL frame 789 x 466, 94.2 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-1-gl.png
+left click at 678, 341
+capture 2: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-2.png
+capture 2: 91.33 % of the window differs from capture 1
+capture 2: OpenGL frame 789 x 466, 95.1 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-2-gl.png
+left click at 394, 411
+control click at 100, 160
+capture 3: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-3.png
+capture 3: 4.52 % of the window differs from capture 1
+capture 3: OpenGL frame 789 x 466, 94.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-3-gl.png
+left click at 150, 265
+capture 4: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-4.png
+capture 4: 90.96 % of the window differs from capture 1
+capture 4: OpenGL frame 789 x 466, 67.5 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-4-gl.png
+left click at 400, 200
+capture 5: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-5.png
+capture 5: 0.00 % of the window differs from capture 1
+capture 5: OpenGL frame 789 x 466, 94.2 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-5-gl.png
+done, 0 capture failures

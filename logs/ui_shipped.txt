@@ -1,0 +1,23 @@
+screen backing scale 1.0
+editor rect before opening: 789 x 466
+[dpf] createNextWindow 789 466 1.000000
+editor rect after opening: 789 x 466
+NSView frame 0,0 789 x 466
+  DGL_1792005410_PuglWrapperView frame 0,0 789 x 466
+    DGL_1792005410_PuglOpenGLView frame 0,0 789 x 466
+      OpenGL view: pixel format yes, context yes, best resolution 1
+capture 1: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-1.png
+left click at 678, 341
+capture 2: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-2.png
+capture 2: 91.33 % of the window differs from capture 1
+left click at 394, 411
+control click at 100, 160
+capture 3: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-3.png
+capture 3: 4.52 % of the window differs from capture 1
+left click at 150, 265
+capture 4: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-4.png
+capture 4: 90.96 % of the window differs from capture 1
+left click at 400, 200
+capture 5: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-5.png
+capture 5: 0.00 % of the window differs from capture 1
+done, 0 capture failures

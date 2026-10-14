@@ -1,0 +1,69 @@
+[host] PROBE 1.5 / PROBE 1.5 port (original: Synop / PROBE: id 50723135 version 66823, 1 programs, 135 params, 0 in, 2 out, flags 131, latency 0
+[script 0] quiet
+[script 0] program 8
+[host] program 8 'bass slap' as a patch chunk (3672 bytes) -> 1
+[script 0] render 20
+[script 1024] midi 90 30 64
+[script 1024] render 300
+[script 15616] midi 90 37 50
+[script 15616] render 250
+[script 27648] midi b0 01 50
+[script 27648] midi e0 00 50
+[script 27648] render 300
+[script 42240] midi 80 30 00
+[script 42240] midi 80 37 00
+[script 42240] render 600
+[script 71168] program 31
+[host] program 31 'ElecPiano 3' as a patch chunk (3672 bytes) -> 1
+[script 71168] render 20
+[script 72192] midi 90 3c 70
+[script 72192] midi 90 40 60
+[script 72192] midi 90 43 58
+[script 72192] render 700
+[script 105984] midi b0 40 7f
+[script 105984] midi 80 3c 00
+[script 105984] midi 80 40 00
+[script 105984] midi 80 43 00
+[script 105984] render 300
+[script 120576] midi b0 40 00
+[script 120576] render 900
+[script 163840] program 49
+[host] program 49 'moog reson var' as a patch chunk (3680 bytes) -> 1
+[script 163840] render 20
+[script 164864] midi 90 2b 7f
+[script 164864] render 500
+[script 188928] midi e0 7f 7f
+[script 188928] render 300
+[script 203520] midi 80 2b 00
+[script 203520] render 700
+[script 237312] program 18
+[host] program 18 'distors 1' as a patch chunk (3672 bytes) -> 1
+[script 237312] render 20
+[script 238336] midi 90 34 64
+[script 238336] render 600
+[script 267264] midi 80 34 00
+[script 267264] render 800
+[script 305664] program 61
+[host] program 61 'strings Jarre' as a patch chunk (3680 bytes) -> 1
+[script 305664] render 20
+[script 306688] midi 90 3c 50
+[script 306688] midi 90 43 50
+[script 306688] render 1200
+[script 364288] midi 80 3c 00
+[script 364288] midi 80 43 00
+[script 364288] render 1500
+[script 436480] param 122 1
+[script 436480] program 10
+[host] program 10 'bell 1' as a patch chunk (3616 bytes) -> 1
+[script 436480] render 20
+[script 437504] midi 90 48 64
+[script 437504] render 100
+[script 442368] midi 80 48 00
+[script 442368] midi 90 4c 64
+[script 442368] render 100
+[script 447232] midi 80 4c 00
+[script 447232] midi 90 4f 64
+[script 447232] render 100
+[script 452096] midi 80 4f 00
+[script 452096] render 1500
+[host] wrote 524288 frames
