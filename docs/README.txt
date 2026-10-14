@@ -1,28 +1,38 @@
-PROBE 1.5 CLv6 - plugin port of Synoptic's "PROBE The Virtual Analog Studio" (1998)
+PROBE 1.5 CLv7 - plugin port of Synoptic's "PROBE The Virtual Analog Studio" (1998)
 ================================================================================
 
 The synthesizer engine, sound format, control panel and step sequencer of ptvas-15.exe,
-rebuilt as a VST3 / VST2 / CLAP instrument. The DSP was reverse engineered from the
+rebuilt as a VST3 / VST2 / CLAP instrument for Windows, Mac and Linux, and as an Audio
+Unit on the Mac. The DSP was reverse engineered from the
 original code and checked against it sample by sample, and the panel is drawn from the
 original bitmaps with the original drawing routines, so it looks and sounds like the 1998
 program. README-PORTING.md describes how the port was made and verified, and
-CHANGELOG.md lists what changed in each release (PROBE 1.5 CLv1 ... CLv6).
+CHANGELOG.md lists what changed in each release (PROBE 1.5 CLv1 ... CLv7).
 
 Everything the plugin needs (the original wave and filter tables, factory sounds,
 harmonic sets, panel bitmaps and backgrounds, the 13 demo songs and the 85 samples of
 the sequencer's drum kits) is built into the binary. There are no extra files to install.
 
 
-INSTALL (Windows 64-bit)
-------------------------
-VST3 (recommended): copy the folder  Windows-x64\VST3\PROBE.vst3
-                    to  C:\Program Files\Common Files\VST3\
-VST2:               copy Windows-x64\VST2\PROBE.dll to your VST2 plug-in folder
-CLAP:               copy Windows-x64\CLAP\PROBE.clap to C:\Program Files\Common Files\CLAP\
-Then rescan plug-ins in your DAW. PROBE appears as an instrument (Synth) by "PROBE".
-Replace any older PROBE.vst3 completely (delete the old folder first).
+INSTALL
+-------
+Each download holds one folder with the plug-ins for one system and "Read me first.txt",
+which has the steps in detail. Use the folder for your system: the Windows, Mac and Linux
+files do not load on another system.
 
-Linux builds of the same three formats are in Linux-x64 (~/.vst3, ~/.vst, ~/.clap).
+Windows (64-bit Windows 10 / 11)
+  PROBE.vst3 (copy the whole folder)  to  C:\Program Files\Common Files\VST3
+  PROBE.clap                          to  C:\Program Files\Common Files\CLAP
+  PROBE.dll (VST2)                    to  your DAW's VST2 folder
+Mac (Apple Silicon, macOS 11 or newer)
+  Double-click "Install PROBE.pkg" (all four formats into /Library/Audio/Plug-Ins), or copy
+  PROBE.component, PROBE.vst3, PROBE.vst and PROBE.clap into the Components, VST3, VST and
+  CLAP folders of ~/Library/Audio/Plug-Ins. PROBE is not notarized by Apple: see
+  "Read me first.txt" for the one-time approval.
+Linux (x86-64)
+  PROBE.vst3 (the whole folder) to ~/.vst3, PROBE.clap to ~/.clap, PROBE.so (VST2) to ~/.vst
+Then let your DAW rescan its plug-ins. PROBE appears as the instrument "PROBE 1.5" by
+"PROBE port (orig. Synoptic)". Replace an older PROBE completely (delete the old one first).
 
 
 USING IT IN A DAW
@@ -231,7 +241,8 @@ PARM (preferences)
   - Reset to defaults: every setting above back to a fresh installation's (the theme and
     the window size stay).
   Every PARM setting is remembered in your user settings (Windows:
-  %APPDATA%\PROBE\PROBE-ui.cfg, Linux: ~/.config/PROBE/PROBE-ui.cfg) as soon as you change
+  %APPDATA%\PROBE\PROBE-ui.cfg, Mac: ~/Library/Application Support/PROBE/PROBE-ui.cfg,
+  Linux: ~/.config/PROBE/PROBE-ui.cfg) as soon as you change
   it, so every new PROBE - also after closing or removing the plugin, or in a new project -
   opens with the settings, look and window size you chose last.
   Follow host buffer, the output clip, delay smoothing and DC protection are preferences

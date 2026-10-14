@@ -21,11 +21,20 @@ PR="$OUTP/pkgroot"; P="$PR/Library/Audio/Plug-Ins"
 mkdir -p "$P/Components" "$P/VST3" "$P/VST" "$P/CLAP" "$OUTP/scripts"
 cp -R bin/PROBE.component "$P/Components/"; cp -R bin/PROBE.vst3 "$P/VST3/"
 cp -R bin/PROBE.vst "$P/VST/"; cp -R bin/PROBE.clap "$P/CLAP/"
-pkgbuild --analyze --root "$PR" "$OUTP/components.plist"
-n=$(/usr/libexec/PlistBuddy -c "Print" "$OUTP/components.plist" | grep -c "RootRelativeBundlePath" || true)
-for ((i = 0; i < n; i++)); do
-    /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$OUTP/components.plist"
-done
+# one entry per bundle: installed where the package says (never "relocated" to a copy found elsewhere on
+# the Mac) and always replaced, whatever version is there now
+{
+    echo '<?xml version="1.0" encoding="UTF-8"?>'
+    echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
+    echo '<plist version="1.0"><array>'
+    for b in Components/PROBE.component VST3/PROBE.vst3 VST/PROBE.vst CLAP/PROBE.clap; do
+        echo "<dict><key>BundleHasStrictIdentifier</key><false/><key>BundleIsRelocatable</key><false/>"
+        echo "<key>BundleIsVersionChecked</key><false/><key>BundleOverwriteAction</key><string>upgrade</string>"
+        echo "<key>RootRelativeBundlePath</key><string>Library/Audio/Plug-Ins/$b</string></dict>"
+    done
+    echo '</array></plist>'
+} > "$OUTP/components.plist"
+plutil -lint "$OUTP/components.plist"
 cat > "$OUTP/scripts/postinstall" <<'POST'
 #!/bin/sh
 # let Audio Unit hosts see the new PROBE.component without a restart of the Mac

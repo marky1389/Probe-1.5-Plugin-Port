@@ -31,7 +31,7 @@ INSTALL (by hand)
 
 
 WHERE TO FIND IT
-  Logic Pro / GarageBand: AU Instruments > PROBE 1.5 port (original by Synoptic) > PROBE 1.5
+  Logic Pro / GarageBand: AU Instruments > PROBE port (orig. Synoptic) > PROBE 1.5
   Other DAWs: an instrument named "PROBE 1.5".
 
 

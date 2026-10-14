@@ -88,6 +88,17 @@ done < "$R/sha256.txt"
 endgroup
 
 # ---------------------------------------------------------------------------------------------------
+group "editor screenshot"
+clang++ -std=gnu++17 -fobjc-arc tools/mac/ui_shot.mm -framework Cocoa -framework AudioToolbox -framework AudioUnit \
+    -o "$TOOLS/ui_shot" >> "$LOGS/hosts_build.txt" 2>&1
+HOME="$RH" "$TOOLS/ui_shot" bin/PROBE.component "$R/editor.png" 4 > "$LOGS/ui_shot.txt" 2>&1; rc=$?
+cat "$LOGS/ui_shot.txt"
+if [ $rc -eq 0 ] && [ -s "$R/editor.png" ]; then note "editor opens in an AU host window" PASS "$(sips -g pixelWidth -g pixelHeight "$R/editor.png" | tail -2 | tr -s ' \n' ' ')"
+elif grep -q "screencapture" "$LOGS/ui_shot.txt"; then note "editor opens in an AU host window" INFO "opened, but no screenshot (exit $rc)"
+else note "editor opens in an AU host window" FAIL "exit $rc, see logs/ui_shot.txt"; fi
+endgroup
+
+# ---------------------------------------------------------------------------------------------------
 group "auval"
 auval -a > "$LOGS/auval_list.txt" 2>&1
 grep -i "probe\|Pr15" "$LOGS/auval_list.txt" || true
@@ -101,10 +112,23 @@ endgroup
 # ---------------------------------------------------------------------------------------------------
 group "clap-validator"
 if [ ! -x "$TOOLS/clap-validator" ]; then
-    (cd "$TOOLS" && gh release download --repo free-audio/clap-validator --pattern "*mac*" --clobber >/dev/null 2>&1 \
-        && for f in *mac*; do case "$f" in *.tar.gz) tar xzf "$f";; *.zip) unzip -oq "$f";; esac; done) || true
-    cv=$(find "$TOOLS" -name clap-validator -type f | head -1)
-    [ -n "$cv" ] && cp "$cv" "$TOOLS/clap-validator" && chmod +x "$TOOLS/clap-validator"
+    # the newest release that has a macOS build
+    for tag in $(gh release list --repo free-audio/clap-validator --limit 10 --json tagName --jq '.[].tagName' 2>>"$LOGS/clap_validator_download.txt"); do
+        echo "== $tag" >> "$LOGS/clap_validator_download.txt"
+        gh release view "$tag" --repo free-audio/clap-validator --json assets --jq '.assets[].name' >> "$LOGS/clap_validator_download.txt" 2>&1
+        rm -rf "$TOOLS/cv"; mkdir -p "$TOOLS/cv"
+        for pat in "*mac*" "*darwin*" "*apple*"; do
+            gh release download "$tag" --repo free-audio/clap-validator --pattern "$pat" --dir "$TOOLS/cv" >>"$LOGS/clap_validator_download.txt" 2>&1 && break
+        done
+        (cd "$TOOLS/cv" && for f in *; do case "$f" in *.tar.gz|*.tgz) tar xzf "$f";; *.zip) unzip -oq "$f";; esac; done) 2>/dev/null
+        f=$(find "$TOOLS/cv" -name clap-validator -type f 2>/dev/null | head -1)
+        if [ -n "$f" ]; then cp "$f" "$TOOLS/clap-validator"; chmod +x "$TOOLS/clap-validator"; break; fi
+    done
+fi
+if [ ! -x "$TOOLS/clap-validator" ] && command -v cargo >/dev/null 2>&1; then
+    echo "== cargo install" >> "$LOGS/clap_validator_download.txt"
+    cargo install --git https://github.com/free-audio/clap-validator --locked --root "$TOOLS/cargo" >>"$LOGS/clap_validator_download.txt" 2>&1 \
+        && cp "$TOOLS/cargo/bin/clap-validator" "$TOOLS/clap-validator"
 fi
 if [ -x "$TOOLS/clap-validator" ]; then
     "$TOOLS/clap-validator" validate --in-process bin/PROBE.clap > "$LOGS/clap_validator.txt" 2>&1; rc=$?
