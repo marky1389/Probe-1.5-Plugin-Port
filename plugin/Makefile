@@ -51,9 +51,5 @@ endif
 TARGETS += vst3
 TARGETS += clap
 TARGETS += vst2
-ifeq ($(MACOS),true)
-# Audio Unit (.component) for Logic, GarageBand and other AU hosts
-TARGETS += au
-endif
 
 all: $(TARGETS)

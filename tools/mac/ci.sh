@@ -1,7 +1,8 @@
 #!/bin/bash
 # Checks of a macOS build (run by .github/workflows/mac.yml after build.sh, from the repository root):
-# bundle structure and signatures, Apple's auval, clap-validator, pluginval, Steinberg's validator, and
-# renders compared between the AU and the CLAP build and with the Linux x86-64 reference.
+# bundle structure and signatures, renders of the VST2 and the CLAP build compared with each other and with
+# the Linux x86-64 reference, the VST2 state round trip, the editor in a VST2 host window, pluginval and
+# Steinberg's validator on the VST3, clap-validator. (The CLAP build is for the checks only.)
 # Every check writes its log to out/logs; out/summary.txt lists PASS / FAIL / INFO per check.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -15,7 +16,7 @@ group() { echo "::group::$1"; }
 endgroup() { echo "::endgroup::"; }
 
 PLUG="$HOME/Library/Audio/Plug-Ins"
-BUNDLES="PROBE.component PROBE.vst3 PROBE.vst PROBE.clap"
+BUNDLES="PROBE.vst3 PROBE.vst PROBE.clap"
 
 # ---------------------------------------------------------------------------------------------------
 group "bundles"
@@ -50,21 +51,18 @@ endgroup
 
 # ---------------------------------------------------------------------------------------------------
 group "install"
-mkdir -p "$PLUG/Components" "$PLUG/VST3" "$PLUG/VST" "$PLUG/CLAP"
-rm -rf "$PLUG/Components/PROBE.component" "$PLUG/VST3/PROBE.vst3" "$PLUG/VST/PROBE.vst" "$PLUG/CLAP/PROBE.clap"
-cp -R bin/PROBE.component "$PLUG/Components/"
+mkdir -p "$PLUG/VST3" "$PLUG/VST" "$PLUG/CLAP"
+rm -rf "$PLUG/VST3/PROBE.vst3" "$PLUG/VST/PROBE.vst" "$PLUG/CLAP/PROBE.clap"
 cp -R bin/PROBE.vst3 "$PLUG/VST3/"
 cp -R bin/PROBE.vst "$PLUG/VST/"
 cp -R bin/PROBE.clap "$PLUG/CLAP/"
-killall -9 AudioComponentRegistrar 2>/dev/null || true
-sleep 2
 endgroup
 
 # ---------------------------------------------------------------------------------------------------
 group "renders"
 CXX="clang++ -std=gnu++17 -O2 -fno-fast-math -ffp-contract=off"
 $CXX -Idpf/distrho/src tools/mac/host_clap.cpp -o "$TOOLS/host_clap" > "$LOGS/hosts_build.txt" 2>&1
-$CXX tools/mac/host_au.cpp -framework AudioToolbox -framework CoreFoundation -o "$TOOLS/host_au" >> "$LOGS/hosts_build.txt" 2>&1
+$CXX -Iplugin tools/mac/host_vst2.cpp plugin/FactoryData.cpp -o "$TOOLS/host_vst2" >> "$LOGS/hosts_build.txt" 2>&1
 $CXX -Isrc/engine -Iplugin tools/mac/regress.cpp plugin/FactoryData.cpp src/engine/synth.cpp src/engine/seqplay.cpp \
     src/engine/sequence.cpp src/engine/SampleKit.cpp src/engine/dsp.cpp src/engine/tables.cpp src/engine/patch.cpp \
     src/engine/OrigTables44.cpp -o "$TOOLS/regress" >> "$LOGS/hosts_build.txt" 2>&1
@@ -72,42 +70,62 @@ $CXX -Isrc/engine -Iplugin tools/mac/regress.cpp plugin/FactoryData.cpp src/engi
 RH="$OUT/home"; mkdir -p "$RH"
 for fs in 48000 44100; do
     HOME="$RH" PROBE_FS=$fs "$TOOLS/host_clap" bin/PROBE.clap tools/mac/render1.txt "$R/clap_$fs.wav" > "$LOGS/render_clap_$fs.txt" 2>&1
-    HOME="$RH" PROBE_FS=$fs "$TOOLS/host_au" bin/PROBE.component tools/mac/render1.txt "$R/au_$fs.wav" > "$LOGS/render_au_$fs.txt" 2>&1
-    res=$(python3 tools/mac/compare.py "$R/au_$fs.wav" "$R/clap_$fs.wav")
-    echo "AU vs CLAP $fs: $res"
-    case "$res" in identical*) note "AU render = CLAP render ($fs Hz)" PASS "$res";; *) note "AU render = CLAP render ($fs Hz)" FAIL "$res";; esac
+    HOME="$RH" PROBE_FS=$fs "$TOOLS/host_vst2" bin/PROBE.vst tools/mac/render1.txt "$R/vst2_$fs.wav" > "$LOGS/render_vst2_$fs.txt" 2>&1
+    res=$(python3 tools/mac/compare.py "$R/vst2_$fs.wav" "$R/clap_$fs.wav")
+    echo "VST2 vs CLAP $fs: $res"
+    case "$res" in identical*) note "VST2 render = CLAP render ($fs Hz)" PASS "$res";; *) note "VST2 render = CLAP render ($fs Hz)" FAIL "$res";; esac
 done
 for m in 0 1 2; do "$TOOLS/regress" "$R/regress_$m.raw" $m > "$LOGS/regress_$m.txt" 2>&1; done
-(cd "$R" && shasum -a 256 clap_48000.wav clap_44100.wav regress_0.raw regress_1.raw regress_2.raw > sha256.txt)
+(cd "$R" && shasum -a 256 vst2_48000.wav vst2_44100.wav regress_0.raw regress_1.raw regress_2.raw > sha256.txt)
 cat "$R/sha256.txt"
 while read -r sum file; do
     ref=$(grep " $file\$" tools/mac/reference-linux-x86_64.sha256 | cut -d' ' -f1)
     if [ "$sum" = "$ref" ]; then note "$file = Linux x86-64 build" PASS "bit-identical"
     else note "$file = Linux x86-64 build" INFO "not bit-identical (compared in detail from the artifact)"; fi
 done < "$R/sha256.txt"
+# VST2 state: a chunk saved, another sound loaded, the chunk loaded again and saved: the same bytes
+printf 'quiet\nprogram 8\nrender 50\nsave %s\nprogram 31\nrender 50\nload %s\nrender 50\nsave %s\n' \
+    "$OUT/chunk_a.bin" "$OUT/chunk_a.bin" "$OUT/chunk_b.bin" > "$OUT/state.txt"
+HOME="$RH" "$TOOLS/host_vst2" bin/PROBE.vst "$OUT/state.txt" "$OUT/state.wav" > "$LOGS/vst2_state.txt" 2>&1
+if [ -s "$OUT/chunk_a.bin" ] && cmp -s "$OUT/chunk_a.bin" "$OUT/chunk_b.bin"; then
+    note "VST2 state saved and restored" PASS "$(wc -c < "$OUT/chunk_a.bin" | tr -d ' ') bytes, identical after the round trip"
+else note "VST2 state saved and restored" FAIL "see logs/vst2_state.txt"; fi
 endgroup
 
 # ---------------------------------------------------------------------------------------------------
-group "editor screenshot"
-clang++ -std=gnu++17 -fobjc-arc tools/mac/ui_shot.mm -framework Cocoa -framework AudioToolbox -framework AudioUnit \
-    -o "$TOOLS/ui_shot" >> "$LOGS/hosts_build.txt" 2>&1
-HOME="$RH" "$TOOLS/ui_shot" bin/PROBE.component "$R/editor" > "$LOGS/ui_shot.txt" 2>&1; rc=$?
-grep -v "TODO" "$LOGS/ui_shot.txt"
-if [ $rc -eq 0 ] && [ -s "$R/editor-1.png" ] && [ -s "$R/editor-2.png" ] && [ -s "$R/editor-3.png" ]; then
-    note "editor in an AU host window (panel, PARM, menu)" PASS "screenshots in renders/"
-elif [ -s "$R/editor-1.png" ]; then note "editor in an AU host window" INFO "exit $rc, some screenshots missing"
-else note "editor in an AU host window" FAIL "exit $rc, see logs/ui_shot.txt"; fi
-endgroup
-
-# ---------------------------------------------------------------------------------------------------
-group "auval"
-auval -a > "$LOGS/auval_list.txt" 2>&1
-grep -i "probe\|Pr15" "$LOGS/auval_list.txt" || true
-auval -v aumu Pr15 PrbP > "$LOGS/auval.txt" 2>&1; rc=$?
-tail -5 "$LOGS/auval.txt"
-if [ $rc -eq 0 ] && grep -q "AU VALIDATION SUCCEEDED" "$LOGS/auval.txt"; then note "auval" PASS; else note "auval" FAIL "exit $rc, see logs/auval.txt"; fi
-auval -strict -v aumu Pr15 PrbP > "$LOGS/auval_strict.txt" 2>&1; rc=$?
-grep -q "AU VALIDATION SUCCEEDED" "$LOGS/auval_strict.txt" && note "auval -strict" PASS || note "auval -strict" INFO "exit $rc, see logs/auval_strict.txt"
+group "editor"
+# a test build of the VST2 (PROBE_TEST_HOOKS): it also reads every drawn frame back from OpenGL
+( export CFLAGS="-arch arm64 -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET:-11.0}" CXXFLAGS="-arch arm64 -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET:-11.0}" \
+         LDFLAGS="-arch arm64 -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET:-11.0}"
+  make -C plugin vst2 PROBE_EXTRA_FLAGS=-DPROBE_TEST_HOOKS DPF_BUILD_DIR="$ROOT/build-test/b" DPF_TARGET_DIR="$ROOT/bin-test" -j"$(sysctl -n hw.ncpu)" ) \
+    > "$LOGS/test_build.txt" 2>&1 || echo "test build failed"
+clang++ -std=gnu++17 -fobjc-arc tools/mac/ui_vst2.mm -framework Cocoa -o "$TOOLS/ui_vst2" >> "$LOGS/hosts_build.txt" 2>&1
+shots() {   # name bundle prefix [--hidpi]
+    local name="$1" bundle="$2" prefix="$3"; shift 3
+    HOME="$RH" PROBE_TEST_GLDUMP="$OUT/gldump-$name" "$TOOLS/ui_vst2" "$bundle" "$prefix" "$@" > "$LOGS/ui_$name.txt" 2>&1; local rc=$?
+    grep -v "TODO" "$LOGS/ui_$name.txt" | head -60
+    return $rc
+}
+shots shipped bin/PROBE.vst "$R/editor"; rc=$?
+if [ $rc -eq 0 ] && [ -s "$R/editor-1.png" ] && [ -s "$R/editor-3.png" ]; then
+    note "editor in a VST2 host window (panel, PARM, menu)" PASS "opened, clicked and closed; screenshots in renders/"
+else note "editor in a VST2 host window" FAIL "exit $rc, see logs/ui_shipped.txt"; fi
+if [ -d bin-test/PROBE.vst ]; then
+    shots test bin-test/PROBE.vst "$R/editor-test"; rc=$?
+    lit=$(grep -E "^capture 1: OpenGL frame" "$LOGS/ui_test.txt" | sed -E 's/.*, ([0-9.]+) % non-black.*/\1/')
+    gl=$(grep -m1 "^\[gl\]" "$LOGS/ui_test.txt" | cut -c1-120)
+    if [ $rc -eq 0 ] && [ -n "$lit" ] && awk "BEGIN{exit !($lit > 50)}"; then
+        note "editor draws the panel (OpenGL read-back)" PASS "$lit % of the frame drawn; $gl"
+    else note "editor draws the panel (OpenGL read-back)" FAIL "exit $rc, frame ${lit:-missing} % drawn, see logs/ui_test.txt"; fi
+    shots hidpi bin-test/PROBE.vst "$R/editor-hidpi" --hidpi; rc=$?
+    if grep -q "hidpi: switched" "$LOGS/ui_hidpi.txt"; then
+        size=$(grep -m1 -E "^capture 1: OpenGL frame" "$LOGS/ui_hidpi.txt" | sed -E 's/.*frame ([0-9]+ x [0-9]+).*/\1/')
+        [ $rc -eq 0 ] && note "editor on a 2x (Retina) screen" INFO "OpenGL frame $size, see renders/editor-hidpi-*" \
+                      || note "editor on a 2x (Retina) screen" FAIL "exit $rc, see logs/ui_hidpi.txt"
+    else note "editor on a 2x (Retina) screen" INFO "the runner's display has no 2x mode"; fi
+else
+    note "editor test build" FAIL "see logs/test_build.txt"
+fi
 endgroup
 
 # ---------------------------------------------------------------------------------------------------
@@ -149,7 +167,7 @@ if [ ! -d "$TOOLS/pluginval.app" ]; then
 fi
 PV="$TOOLS/pluginval.app/Contents/MacOS/pluginval"
 if [ -x "$PV" ]; then
-    for b in "$PLUG/VST3/PROBE.vst3" "$PLUG/Components/PROBE.component"; do
+    for b in "$PLUG/VST3/PROBE.vst3"; do
         n=$(basename "$b")
         # three rounds in random order: a crash that depends on timing shows up more reliably
         perl -e 'alarm shift; exec @ARGV' 2400 "$PV" --strictness-level 10 --validate-in-process --timeout-ms 600000 --verbose \

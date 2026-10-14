@@ -1,8 +1,8 @@
 name: Mac build (Apple Silicon)
 
-# Builds PROBE for macOS on an Apple Silicon runner (AU, VST3, VST2, CLAP), validates it with auval,
-# pluginval, clap-validator and Steinberg's validator, compares its sound with the Linux x86-64 build,
-# and uploads the Mac package plus all logs as artifacts.
+# Builds PROBE for macOS on an Apple Silicon runner (VST3 and VST2; CLAP for the checks), checks it with
+# pluginval and Steinberg's validator (VST3), test hosts for the VST2 (renders, state, editor) and
+# clap-validator, compares its sound with the Linux x86-64 build, and uploads the Mac package plus all logs.
 
 on:
   push:

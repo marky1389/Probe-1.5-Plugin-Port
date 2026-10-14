@@ -70,6 +70,18 @@ ensureHint(PuglView* const view, const PuglViewHint hint, const int value)
   NSOpenGLPixelFormat* pixelFormat =
     [[NSOpenGLPixelFormat alloc] initWithAttributes:pixelAttribs];
 
+  if (!pixelFormat) {
+    // No hardware renderer (a virtual machine without a GPU): the same format
+    // from any renderer, Apple's software renderer included
+    // (the list above without its second entry, NSOpenGLPFAAccelerated)
+    NSOpenGLPixelFormatAttribute anyRenderer[16];
+    anyRenderer[0] = pixelAttribs[0];
+    for (unsigned i = 2; i < 17; ++i) {
+      anyRenderer[i - 1] = pixelAttribs[i];
+    }
+    pixelFormat = [[NSOpenGLPixelFormat alloc] initWithAttributes:anyRenderer];
+  }
+
   if (pixelFormat) {
     self = [super initWithFrame:frame pixelFormat:pixelFormat];
     [pixelFormat release];

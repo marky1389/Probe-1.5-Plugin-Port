@@ -67,7 +67,7 @@ public:
 protected:
     const char* getLabel() const override { return "PROBE"; }
     const char* getDescription() const override;
-    const char* getMaker() const override { return "PROBE port (orig. Synoptic)"; }   // no colon (AU names are "maker: name"), fits VST2's 31 characters
+    const char* getMaker() const override { return "PROBE 1.5 port (original: Synoptic)"; }
     const char* getHomePage() const override { return "https://github.com/DISTRHO/DPF"; }
     const char* getLicense() const override { return "Proprietary original; port for personal use"; }
     uint32_t getVersion() const override { return d_version(1, 5, 7); }   // PROBE 1.5 CLv7

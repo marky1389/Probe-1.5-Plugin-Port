@@ -805,7 +805,46 @@ protected:
         glPopMatrix();
         glMatrixMode(GL_MODELVIEW);
         glPopMatrix();
+#ifdef PROBE_TEST_HOOKS
+        testDumpFrame(vw, vh);
+#endif
     }
+
+#ifdef PROBE_TEST_HOOKS
+    // automated tests: the OpenGL renderer once, and every drawn frame read back from the GL back buffer into
+    // $PROBE_TEST_GLDUMP.ppm (what the window shows, independent of how a test captures the screen)
+    int fTestFrames = 0;
+    void testDumpFrame(int vw, int vh)
+    {
+        const char* const prefix = std::getenv("PROBE_TEST_GLDUMP");
+        if (prefix == nullptr || prefix[0] == '\0') return;
+        if (fTestFrames++ == 0) {
+            const GLubyte* vendor = glGetString(GL_VENDOR);
+            const GLubyte* renderer = glGetString(GL_RENDERER);
+            const GLubyte* version = glGetString(GL_VERSION);
+            std::printf("[gl] %s | %s | %s | viewport %d x %d, window %u x %u, scale %.2f\n",
+                        vendor ? (const char*)vendor : "?", renderer ? (const char*)renderer : "?",
+                        version ? (const char*)version : "?", vw, vh, getWindow().getWidth(), getWindow().getHeight(),
+                        getWindow().getScaleFactor());
+            std::fflush(stdout);
+        }
+        std::vector<uint8_t> px((size_t)vw * vh * 4);
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glReadPixels(0, 0, vw, vh, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+        const std::string tmp = std::string(prefix) + ".tmp", path = std::string(prefix) + ".ppm";
+        if (FILE* const f = std::fopen(tmp.c_str(), "wb")) {
+            std::fprintf(f, "P6\n%d %d\n255\n", vw, vh);
+            std::vector<uint8_t> row((size_t)vw * 3);
+            for (int y = vh - 1; y >= 0; y--) {   // GL rows run bottom-up
+                const uint8_t* src = &px[(size_t)y * vw * 4];
+                for (int x = 0; x < vw; x++) { row[3 * x] = src[4 * x]; row[3 * x + 1] = src[4 * x + 1]; row[3 * x + 2] = src[4 * x + 2]; }
+                std::fwrite(row.data(), 1, row.size(), f);
+            }
+            std::fclose(f);
+            std::rename(tmp.c_str(), path.c_str());
+        }
+    }
+#endif
 
     // -----------------------------------------------------------------------------------------------------------------
     // input: the top-level widget receives window pixels (DGL only rescales events for sub-widgets),

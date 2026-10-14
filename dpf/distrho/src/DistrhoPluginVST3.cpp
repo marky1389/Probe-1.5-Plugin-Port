@@ -1080,6 +1080,8 @@ public:
 
                         fCurrentProgram = static_cast<uint32_t>(program);
                         fPlugin.loadProgram(fCurrentProgram);
+                        // the "Current Program" parameter reports the restored program too
+                        fCachedParameterValues[kVst3InternalParameterProgram] = fCurrentProgram;
 
                        #if DISTRHO_PLUGIN_HAS_UI
                         if (connectedToUI)
