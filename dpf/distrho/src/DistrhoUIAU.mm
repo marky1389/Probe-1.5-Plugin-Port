@@ -179,12 +179,6 @@ private:
 
     void idleCallback()
     {
-        // parameter, program and state changes made on other threads (host automation, the plugin's
-        // run()) are delivered here, on the main thread, through the property listeners
-        uint8_t pending = 0;
-        UInt32 dataSize = sizeof(pending);
-        AudioUnitGetProperty(fComponent, 'DPFq', kAudioUnitScope_Global, 0, &pending, &dataSize);
-
         fUI.idleFromNativeIdle();
     }
 

@@ -29,12 +29,8 @@
 #include <AudioUnit/AudioUnit.h>
 #include <AudioToolbox/AudioUnitUtilities.h>
 
-#include <atomic>
 #include <map>
-#include <mutex>
 #include <vector>
-
-#include <pthread.h>
 
 #ifndef DISTRHO_PLUGIN_BRAND_ID
 # error DISTRHO_PLUGIN_BRAND_ID undefined!
@@ -370,15 +366,6 @@ public:
         , fStateCount(fPlugin.getStateCount())
        #endif
     {
-        // DPF's editor properties changed on other threads (see notifyPropertyListeners)
-        fPendingParameters = new std::atomic<uint32_t>[fParameterCount / 32 + 1];
-        for (uint32_t i = 0; i <= fParameterCount / 32; ++i)
-            fPendingParameters[i].store(0, std::memory_order_relaxed);
-        fPendingStates.store(0, std::memory_order_relaxed);
-        fPendingAllStates.store(false, std::memory_order_relaxed);
-        fPendingProgram.store(false, std::memory_order_relaxed);
-        fPendingAny.store(false, std::memory_order_relaxed);
-
         if (fParameterCount != 0)
         {
             fLastParameterValues = new float[fParameterCount];
@@ -467,7 +454,6 @@ public:
     ~PluginAU()
     {
         delete[] fLastParameterValues;
-        delete[] fPendingParameters;
         CFRelease(fUserPresetData.presetName);
 
        #if DISTRHO_PLUGIN_NUM_INPUTS + DISTRHO_PLUGIN_NUM_OUTPUTS != 0
@@ -829,13 +815,6 @@ public:
             outWritable = true;
             return noErr;
        #endif
-
-        case 'DPFq':
-            DISTRHO_SAFE_ASSERT_UINT_RETURN(inScope == kAudioUnitScope_Global, inScope, kAudioUnitErr_InvalidScope);
-            DISTRHO_SAFE_ASSERT_UINT_RETURN(inElement == 0, inElement, kAudioUnitErr_InvalidElement);
-            outDataSize = sizeof(uint8_t);
-            outWritable = false;
-            return noErr;
 
         // unwanted properties
         case kAudioUnitProperty_CPULoad:
@@ -1204,13 +1183,6 @@ public:
             *static_cast<void**>(outData) = fPlugin.getInstancePointer();
             return noErr;
        #endif
-
-        case 'DPFq':
-            // DPF's editor, from its idle timer: deliver what changed on other threads
-            *static_cast<uint8_t*>(outData) = 0;
-            if (pthread_main_np() != 0)
-                deliverPendingNotifications();
-            return noErr;
         }
 
         d_stdout("TODO GetProperty(%d:%x:%s, %d:%s, %d, ...)",
@@ -1740,14 +1712,12 @@ public:
             prop, proc, userData
         };
 
-        const std::lock_guard<std::recursive_mutex> lock(fPropertyListenersMutex);
         fPropertyListeners.push_back(pl);
         return noErr;
     }
 
     OSStatus auRemovePropertyListener(const AudioUnitPropertyID prop, const AudioUnitPropertyListenerProc proc)
     {
-        const std::lock_guard<std::recursive_mutex> lock(fPropertyListenersMutex);
         for (PropertyListeners::iterator it = fPropertyListeners.begin(); it != fPropertyListeners.end(); ++it)
         {
             const PropertyListener& pl(*it);
@@ -1766,7 +1736,6 @@ public:
                                                   const AudioUnitPropertyListenerProc proc,
                                                   void* const userData)
     {
-        const std::lock_guard<std::recursive_mutex> lock(fPropertyListenersMutex);
         for (PropertyListeners::iterator it = fPropertyListeners.begin(); it != fPropertyListeners.end(); ++it)
         {
             const PropertyListener& pl(*it);
@@ -2219,14 +2188,6 @@ private:
     // AUv2 related fields
     OSStatus fLastRenderError;
     PropertyListeners fPropertyListeners;
-    // the list changes on the main thread (host, DPF's editor) while any thread may notify
-    std::recursive_mutex fPropertyListenersMutex;
-    // DPF's editor properties that changed on other threads, delivered on the main thread ('DPFq')
-    std::atomic<uint32_t>* fPendingParameters;
-    std::atomic<uint32_t> fPendingStates;
-    std::atomic<bool> fPendingAllStates;
-    std::atomic<bool> fPendingProgram;
-    std::atomic<bool> fPendingAny;
     RenderListeners fRenderListeners;
   #if DISTRHO_PLUGIN_NUM_INPUTS != 0
     UInt32 fInputConnectionBus;
@@ -2288,74 +2249,12 @@ private:
 
     void notifyPropertyListeners(const AudioUnitPropertyID prop, const AudioUnitScope scope, const AudioUnitElement elem)
     {
-        const bool mainThread = pthread_main_np() != 0;
-
-        // DPF's editor is the only listener of its private properties. Hosts set parameters from their
-        // automation or audio threads, and the plugin requests changes from its run(): calling the editor
-        // from there runs editor code concurrently with its drawing on the main thread. Those changes are
-        // only flagged here (lock-free), and the editor's idle timer has them delivered ('DPFq').
-        if (! mainThread && (prop == 'DPFp' || prop == 'DPFo' || prop == 'DPFs'))
-        {
-            if (prop == 'DPFp')
-            {
-                if (elem < fParameterCount)
-                    fPendingParameters[elem / 32].fetch_or(1u << (elem % 32), std::memory_order_relaxed);
-            }
-            else if (prop == 'DPFs')
-            {
-                if (elem < 32)
-                    fPendingStates.fetch_or(1u << elem, std::memory_order_relaxed);
-                else
-                    fPendingAllStates.store(true, std::memory_order_relaxed);
-            }
-            else
-            {
-                fPendingProgram.store(true, std::memory_order_relaxed);
-            }
-            fPendingAny.store(true, std::memory_order_release);
-            return;
-        }
-
-        // the list may be changing on the main thread: other threads never wait for it
-        std::unique_lock<std::recursive_mutex> lock(fPropertyListenersMutex, std::defer_lock);
-        if (mainThread)
-            lock.lock();
-        else if (! lock.try_lock())
-            return;
-
         for (PropertyListeners::iterator it = fPropertyListeners.begin(); it != fPropertyListeners.end(); ++it)
         {
             const PropertyListener& pl(*it);
 
             if (pl.prop == prop)
                 pl.proc(pl.userData, fComponent, prop, scope, elem);
-        }
-    }
-
-    // main thread: the notifications flagged by other threads (program, then states, then parameters)
-    void deliverPendingNotifications()
-    {
-        if (! fPendingAny.exchange(false, std::memory_order_acquire))
-            return;
-
-        if (fPendingProgram.exchange(false, std::memory_order_relaxed))
-            notifyPropertyListeners('DPFo', kAudioUnitScope_Global, 0);
-
-       #if DISTRHO_PLUGIN_WANT_STATE
-        if (fPendingAllStates.exchange(false, std::memory_order_relaxed))
-        {
-            fPendingStates.store(0, std::memory_order_relaxed);
-            for (uint32_t i = 0; i < fStateCount; ++i)
-                notifyPropertyListeners('DPFs', kAudioUnitScope_Global, i);
-        }
-        for (uint32_t bits = fPendingStates.exchange(0, std::memory_order_relaxed); bits != 0; bits &= bits - 1)
-            notifyPropertyListeners('DPFs', kAudioUnitScope_Global, static_cast<uint32_t>(__builtin_ctz(bits)));
-       #endif
-
-        for (uint32_t w = 0; w <= fParameterCount / 32; ++w)
-        {
-            for (uint32_t bits = fPendingParameters[w].exchange(0, std::memory_order_relaxed); bits != 0; bits &= bits - 1)
-                notifyPropertyListeners('DPFp', kAudioUnitScope_Global, w * 32 + static_cast<uint32_t>(__builtin_ctz(bits)));
         }
     }
 

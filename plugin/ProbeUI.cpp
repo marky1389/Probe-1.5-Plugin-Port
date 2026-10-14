@@ -862,14 +862,26 @@ protected:
 
     bool onMouse(const MouseEvent& ev) override
     {
+#ifdef DISTRHO_OS_MAC
+        // Control-click is the Mac's right click (one-button mice, trackpads set to a one-finger click):
+        // the press and its release go to the panel as the right button
+        uint button = ev.button;
+        if (ev.press && button == 1) fCtrlClick = (ev.mod & kModifierControl) != 0;
+        if (button == 1 && fCtrlClick) {
+            button = 2;
+            if (!ev.press) fCtrlClick = false;
+        }
+#else
+        const uint button = ev.button;
+#endif
         const double s = layoutScale();
         const int x = toLayout(ev.pos.getX(), s), y = toLayout(ev.pos.getY(), s);
         if (fSizing) {
             // the grip holds the mouse until its button comes up (any other press also ends it)
-            if (ev.button == 1 || ev.press) { endSizing(); afterInput(); }
-            if (ev.press || ev.button == 1) return true;
+            if (button == 1 || ev.press) { endSizing(); afterInput(); }
+            if (ev.press || button == 1) return true;
         }
-        if (ev.press && ev.button == 1 && fGui->zoomGripAt(x, y, true)) {
+        if (ev.press && button == 1 && fGui->zoomGripAt(x, y, true)) {
             fGui->closeMenu();           // a press on the grip also dismisses an open menu
             if (fGui->dragActive()) fGui->cancelDrag();
             fSizing = true;
@@ -881,8 +893,8 @@ protected:
             fCursor = 5;
             return true;
         }
-        if (ev.press) fGui->mouseDown(x, y, (int)ev.button, mods(ev.mod));
-        else fGui->mouseUp(x, y, (int)ev.button, mods(ev.mod));
+        if (ev.press) fGui->mouseDown(x, y, (int)button, mods(ev.mod));
+        else fGui->mouseUp(x, y, (int)button, mods(ev.mod));
         afterInput();
         return true;
     }
@@ -1295,7 +1307,12 @@ private:
     {
         int r = 0;
         if (m & kModifierShift) r |= Gui::kModShift;
+#ifdef DISTRHO_OS_MAC
+        // on the Mac, Command does what Ctrl does on Windows and Linux (Control-click is the right click)
+        if (m & kModifierSuper) r |= Gui::kModCtrl;
+#else
         if (m & kModifierControl) r |= Gui::kModCtrl;
+#endif
         if (m & kModifierAlt) r |= Gui::kModAlt;
         return r;
     }
@@ -1623,6 +1640,9 @@ private:
     // texture
     GLuint fTexture = 0;
     int fTextureW = 0, fTextureH = 0, fImageW = 0, fImageH = 0, fTextureScale = 0, fMaxTexture = 0;
+#ifdef DISTRHO_OS_MAC
+    bool fCtrlClick = false;            // the left button went down with Control: the right click
+#endif
     bool fGlobalPrefs = false;          // the user has saved panel preferences (they win over project state)
     bool fTextureValid = false;
     std::vector<uint8_t> fPixels;
