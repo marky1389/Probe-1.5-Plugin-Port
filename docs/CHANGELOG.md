@@ -1,8 +1,14 @@
 # PROBE 1.5 — plugin port changelog
 
-Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as version 1.5.*n* (CLv8 = 1.5.8). The two builds delivered in the first session are listed together as CLv1, because the second one finished the first.
+Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as version 1.5.*n* (CLv9 = 1.5.9). The two builds delivered in the first session are listed together as CLv1, because the second one finished the first.
 
 ---
+
+## PROBE 1.5 CLv9 — Smart pixel scaling
+
+- **Window size.** Click the percentage at the bottom right to select 125%, 150% or 175%. The corner grip still allows any size. The editor remembers the requested zoom when the host adjusts the window by a pixel to fit the aspect ratio.
+- **Smart pixel scaling.** Fractional zooms blend just the edges of the original pixels by default. Uncheck the option for nearest-neighbour scaling. Whole zooms always keep the exact pixel grid.
+- The filter choice is local to this computer. Project data, automation and audio processing are unchanged.
 
 ## PROBE 1.5 CLv8 — Project recall and live performance
 

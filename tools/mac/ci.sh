@@ -128,6 +128,12 @@ if [ -d bin-test/PROBE.vst ]; then
     if [ $rc -eq 0 ] && [ -n "$lit" ] && awk "BEGIN{exit !($lit > 50)}"; then
         note "editor draws the panel (OpenGL read-back)" PASS "$lit % of the frame drawn; $gl"
     else note "editor draws the panel (OpenGL read-back)" FAIL "exit $rc, frame ${lit:-missing} % drawn, see logs/ui_test.txt"; fi
+    if python3 -E tests/mac/scaling.py > "$LOGS/scaling.txt" 2>&1; then
+        note "Smart pixel scaling and zoom recall" PASS "100%, 125%, 149.8%, 150%, 175%, 200%"
+    else
+        tail -18 "$LOGS/scaling.txt"
+        note "Smart pixel scaling and zoom recall" FAIL "see logs/scaling.txt"
+    fi
 else
     note "editor test build" FAIL "see logs/test_build.txt"
 fi

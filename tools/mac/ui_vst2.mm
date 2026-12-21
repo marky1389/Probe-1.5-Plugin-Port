@@ -4,9 +4,11 @@
 // Each screenshot after the first reports how much of the panel changed. With a test build (PROBE_TEST_HOOKS) and PROBE_TEST_GLDUMP set, each
 // screenshot also gets the frame the editor last drew, read back from OpenGL (out-prefix-N-gl.png), which
 // shows the drawing even where a virtual machine's screen capture leaves OpenGL content out.
-// usage: ui_vst2 PROBE.vst out-prefix [--hidpi]
+// usage: ui_vst2 PROBE.vst out-prefix [--hidpi | --scaling]
+//   --scaling: exercise the zoom menu with the isolated settings in tests/mac/scaling.py
 //   --hidpi: switch the main display to a 2x ("Retina") mode for this process first, if it has one
 #import <Cocoa/Cocoa.h>
+#include <algorithm>
 #include <dirent.h>
 #include <dlfcn.h>
 #include <sys/stat.h>
@@ -44,6 +46,7 @@ static NSWindow* gWin = nil;
 static NSView* gHolder = nil;
 static std::string gPrefix;
 static int gFailures = 0;
+static bool gScaling = false;
 
 static intptr_t hostCallback(AEffect*, int32_t opcode, int32_t index, intptr_t value, void* ptr, float)
 {
@@ -102,6 +105,11 @@ static void glFrame(int n)
     const size_t got = fread(rgb.data(), 1, rgb.size(), f);
     fclose(f);
     if (got != rgb.size()) { printf("capture %d: short OpenGL frame\n", n); gFailures++; return; }
+    if (gScaling) {
+        const std::string raw = gPrefix + "-" + std::to_string(n) + ".ppm";
+        NSData* frame = [NSData dataWithContentsOfFile:[NSString stringWithUTF8String:src.c_str()]];
+        if (![frame writeToFile:[NSString stringWithUTF8String:raw.c_str()] atomically:YES]) ++gFailures;
+    }
     NSBitmapImageRep* rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr pixelsWide:w pixelsHigh:h
         bitsPerSample:8 samplesPerPixel:3 hasAlpha:NO isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace
         bytesPerRow:w * 3 bitsPerPixel:24];
@@ -190,6 +198,45 @@ static void after(double seconds, void (^block)(void))
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)), dispatch_get_main_queue(), block);
 }
 
+// Work in panel coordinates even while the host is resizing the window.
+static void clickPanel(double x, double y)
+{
+    const NSSize size = gHolder.bounds.size;
+    const double scale = std::min(size.width / 789.0, size.height / 466.0);
+    click(x * scale, y * scale, kLeft);
+}
+
+static void sizeMenuItem(int rowY)
+{
+    clickPanel(716, 456);
+    clickPanel(683, rowY);
+}
+
+static double scalingSequence(AEffect* fx)
+{
+    // Restored size, size menu, then the original nearest-neighbour option.
+    after(1.0, ^{ capture(1); clickPanel(716, 456); });
+    after(1.4, ^{ capture(2); clickPanel(683, 416); });
+    after(1.8, ^{ capture(3); });
+    // The menu always starts each pair with smart scaling disabled.
+    for (int i=0; i<5; ++i) {
+        const double t = 2.2 + 1.4*i;
+        after(t,       ^{ sizeMenuItem(297 + 16*i); });
+        after(t + .6,  ^{ capture(4 + 2*i); sizeMenuItem(416); });
+        after(t + 1.1, ^{ capture(5 + 2*i); if (i != 4) sizeMenuItem(416); });
+    }
+    // Reopen with the filter disabled at the fractional size that needs aspect rounding.
+    after(9.2,  ^{ sizeMenuItem(313); });
+    after(9.9,  ^{ sizeMenuItem(416); });
+    after(10.5, ^{
+        fx->dispatcher(fx, effEditClose, 0, 0, nullptr, 0.0f);
+        fx->dispatcher(fx, effEditOpen, 0, 0, (__bridge void*)gHolder, 0.0f);
+    });
+    after(11.6, ^{ capture(14); sizeMenuItem(416); });
+    after(12.2, ^{ capture(15); });
+    return 12.6;
+}
+
 static void describeViews(NSView* v, int depth)
 {
     if (depth > 6) return;
@@ -237,9 +284,12 @@ static void switchToHiDPI()
 
 int main(int argc, char** argv)
 {
-    if (argc < 3) { fprintf(stderr, "usage: %s PROBE.vst out-prefix [--hidpi]\n", argv[0]); return 1; }
+    if (argc < 3) { fprintf(stderr, "usage: %s PROBE.vst out-prefix [--hidpi | --scaling]\n", argv[0]); return 1; }
     gPrefix = argv[2];
     const bool hidpi = argc > 3 && !strcmp(argv[3], "--hidpi");
+    gScaling = argc > 3 && !strcmp(argv[3], "--scaling");
+    // This test changes preferences. Always confine them to the capture folder.
+    if (gScaling && setenv("HOME", (gPrefix + "-home").c_str(), 1) != 0) return 1;
     @autoreleasepool {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
@@ -280,14 +330,19 @@ int main(int argc, char** argv)
             fx->dispatcher(fx, effEditIdle, 0, 0, nullptr, 0.0f);
         }];
 
-        // the coordinates are the panel's (789 x 466), as in the Linux editor tests
-        after(2.0, ^{ describeViews(gHolder, 0); capture(1); click(678, 341, kLeft); });   // PARM: the Parameters dialog
-        after(3.5, ^{ capture(2); click(394, 411, kLeft); });                              // its OK button
-        after(4.5, ^{ click(100, 160, kControl); });                                      // Control-click on the empty panel
-        after(5.5, ^{ capture(3); click(150, 265, kLeft); });                              // its "About PROBE..."
-        after(6.5, ^{ capture(4); click(400, 200, kLeft); });                              // close the About window
-        after(7.5, ^{ capture(5); });
-        after(8.0, ^{
+        double finish = 8.0;
+        if (gScaling) {
+            finish = scalingSequence(fx);
+        } else {
+            // the coordinates are the panel's (789 x 466), as in the Linux editor tests
+            after(2.0, ^{ describeViews(gHolder, 0); capture(1); click(678, 341, kLeft); });   // PARM: the Parameters dialog
+            after(3.5, ^{ capture(2); click(394, 411, kLeft); });                              // its OK button
+            after(4.5, ^{ click(100, 160, kControl); });                                      // Control-click on the empty panel
+            after(5.5, ^{ capture(3); click(150, 265, kLeft); });                              // its "About PROBE..."
+            after(6.5, ^{ capture(4); click(400, 200, kLeft); });                              // close the About window
+            after(7.5, ^{ capture(5); });
+        }
+        after(finish, ^{
             [idle invalidate];
             fx->dispatcher(fx, effEditClose, 0, 0, nullptr, 0.0f);
             [gWin orderOut:nil];

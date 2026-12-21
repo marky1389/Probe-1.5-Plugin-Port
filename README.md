@@ -4,6 +4,13 @@ This is a port of the softsynth Probe 1.5, to a plugin for modern daws.
 PROBE 1.5 (Synoptic, 1998) as a VST3 / VST2 / CLAP instrument for Windows and Linux, and as a VST3 / VST2
 instrument for macOS (Apple Silicon), built with [DPF](https://github.com/DISTRHO/DPF).
 
+## PROBE 1.5 CLv9 (1.5.9)
+
+Click the percentage in the lower right to choose **125%, 150% or 175%**, or drag the corner to
+any size. **Smart pixel scaling** is on by default. It smooths uneven letter strokes at fractional
+sizes and keeps whole zooms such as 100% and 200% pixel-exact. Turn it off in the same menu for
+the original nearest-neighbour look. This display preference is saved locally. Audio is unchanged.
+
 ## PROBE 1.5 CLv8 (1.5.8)
 
 This update fixes sequencer recall, MIDI releases under heavy traffic, pitch bend, automation and

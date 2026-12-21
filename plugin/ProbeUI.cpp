@@ -1,11 +1,11 @@
 // PROBE 1.5 plugin - editor: hosts the reproduced PROBE panel (src/gui) in a DPF window
 //
 // The panel is drawn by the software renderer in src/gui (a pixel copy of the original GDI drawing)
-// into a 789x466 frame buffer, which is uploaded as an OpenGL texture and scaled to the window with
-// nearest-neighbour sampling at every size (no filtering, so pixels stay hard-edged).
+// into a 789x466 frame buffer. Whole zooms always copy the original pixels exactly.
 #include "DistrhoUI.hpp"
 #include "DistrhoPluginUtils.hpp"
 #include "OpenGL.hpp"
+#include "PixelFilter.hpp"
 #include "ProbePlugin.hpp"
 #include "FactoryData.h"
 #include "Params.h"
@@ -366,11 +366,15 @@ bool parsePrefs(const std::string& str, UiPrefs& p)
     return any;
 }
 
-bool readGlobalPrefs(UiPrefs& p)
+bool readGlobalPrefs(UiPrefs& p, Gui& gui)
 {
     // the settings file also holds the PARM engine settings (Settings.h); only the panel keys count here
     SettingsMap m;
     if (!readSettings(m)) return false;
+    // The filter belongs to the display. Never read it from a song, or write it
+    // back from a stale editor when another window changes size or theme.
+    const auto it = m.find("smartpixels");
+    if (it != m.end()) gui.setSmartPixels(it->second != "0");
     return parsePrefs(formatSettings(m), p);
 }
 
@@ -445,7 +449,7 @@ public:
         }
         // look of the panel: the user's saved preferences, else what the project stored
         UiPrefs prefs;
-        fGlobalPrefs = readGlobalPrefs(prefs);
+        fGlobalPrefs = readGlobalPrefs(prefs, *fGui);
         if (!fGlobalPrefs && fPlugin != nullptr) {
             parsePrefs(fPlugin->uiGetOptions(), prefs);
             if (prefs.bg.empty()) prefs.bg = fPlugin->uiGetBackground().buffer();
@@ -458,8 +462,8 @@ public:
         // The remembered size is requested once the editor runs: hosts ask for the size before the editor
         // exists (DPF answers with the default), so it has to go through a normal resize request.
         fZoomRestore = prefs.zoom;
-        fMaxExact = maxExactZoom();
-        fGui->setZoom(layoutScale(), fMaxExact);
+        fZoomLimit = screenZoomLimit();
+        fGui->setZoom(layoutScale(), fZoomLimit);
 
         if (fPlugin != nullptr) {
             fSerial = fPlugin->uiPatchSerial();
@@ -539,7 +543,10 @@ protected:
         p.matrix = fGui->matrixEnabled();
         p.bg = fGui->backgroundName();
         p.theme = fGui->theme.serialize();
-        p.zoom = std::max(kZoomMin, std::min(kZoomMax, (int)std::lround(layoutScale() * 1000.0)));
+        // Remember the requested zoom if the host only rounded its dimensions.
+        // Recomputing from a rounded 125% window on every open gradually shrinks it.
+        p.zoom = atRequestedSize(getWindow().getSize()) ? fRequestedZoom
+            : std::clamp((int)std::lround(layoutScale() * 1000.0), kZoomMin, kZoomMax);
         return p;
     }
 
@@ -582,27 +589,15 @@ protected:
 
     static constexpr double kMaxZoomAny = 8.0;
 
-    // largest whole zoom whose window fits the screen (0 = unknown on this system)
-    int maxExactZoom() const
-    {
-#ifdef DISTRHO_OS_WINDOWS
-        int w = 0, h = 0;
-        if (!workArea(w, h)) return 0;
-        return std::max(1, std::min((w - 16) / Gui::kWidth, (h - 64) / Gui::kHeight));
-#else
-        return 0;
-#endif
-    }
-
-    // largest zoom for the grip and restored sizes (the screen, where known)
-    double maxZoom() const
+    // Largest zoom whose window fits the screen, including partial steps (0 = unknown).
+    double screenZoomLimit() const
     {
 #ifdef DISTRHO_OS_WINDOWS
         int w = 0, h = 0;
         if (workArea(w, h))
             return std::max(1.0, std::min(kMaxZoomAny, std::min((w - 16) / (double)Gui::kWidth, (h - 64) / (double)Gui::kHeight)));
 #endif
-        return kMaxZoomAny;
+        return 0.0;
     }
 
 #ifdef DISTRHO_OS_WINDOWS
@@ -620,14 +615,26 @@ protected:
     }
 #endif
 
+    bool atRequestedSize(const Size<uint>& size) const
+    {
+        if (!fRequestedZoom) return false;
+        const double z = fRequestedZoom / 1000.0;
+        // DPF fits the rounded dimensions back to the original aspect ratio.
+        const int tolerance = fRequestedZoom % 1000 ? 1 : 0;
+        return std::abs((long)size.getWidth() - std::lround(Gui::kWidth * z)) <= tolerance &&
+               std::abs((long)size.getHeight() - std::lround(Gui::kHeight * z)) <= tolerance;
+    }
+
     void requestZoom(double z)
     {
-        z = std::max(1.0, std::min(maxZoom(), z));
+        const double limit = screenZoomLimit();
+        z = std::clamp(z, 1.0, limit > 0 ? limit : kMaxZoomAny);
         const uint w = (uint)std::lround(Gui::kWidth * z), h = (uint)std::lround(Gui::kHeight * z);
         if (fSizing) {                                              // nothing new during a drag
             const Size<uint> cur = getWindow().getSize();
             if ((w == fZoomReqW && h == fZoomReqH) || (fZoomReqW == 0 && w == cur.getWidth() && h == cur.getHeight())) return;
         }
+        fRequestedZoom = (int)std::lround(z * 1000.0);
         fZoomReqW = w;
         fZoomReqH = h;
         fZoomRetries = 3;
@@ -742,14 +749,14 @@ protected:
         // a size request the host did not apply (VST3 hosts ignore one made while they resize): ask again
         if (fZoomReqW != 0) {
             fZoomRetryMs += ms;
-            if (sz.getWidth() == fZoomReqW && sz.getHeight() == fZoomReqH) fZoomReqW = fZoomReqH = 0;
+            if (atRequestedSize(sz)) fZoomReqW = fZoomReqH = 0;
             else if (fSizing || fZoomRetryMs < 600) {}           // give the host time to apply it
             else if (fZoomRetries > 0) { fZoomRetries--; fZoomRetryMs = 0; setSize(fZoomReqW, fZoomReqH); }
             else fZoomReqW = fZoomReqH = 0;
         }
         fScreenMs += ms;
-        if (changed || fScreenMs >= 2000) { fScreenMs = 0; fMaxExact = maxExactZoom(); }
-        fGui->setZoom(layoutScale(), fMaxExact);
+        if (changed || fScreenMs >= 2000) { fScreenMs = 0; fZoomLimit = screenZoomLimit(); }
+        fGui->setZoom(layoutScale(), fZoomLimit);
         if (fZoomSavePending && !fSizing && !changed) {
             fSettleMs += ms;
             if (fSettleMs >= 400) saveZoom();
@@ -773,17 +780,18 @@ protected:
         const int vw = vp[2], vh = vp[3];
         if (vw <= 0 || vh <= 0) return;
         const double s = std::min(vw / (double)Gui::kWidth, vh / (double)Gui::kHeight);
-        fGui->setZoom(s, fMaxExact);
+        fGui->setZoom(s, fZoomLimit);
 
         if (fMaxTexture == 0) {
             GLint m = 0;
             glGetIntegerv(GL_MAX_TEXTURE_SIZE, &m);
             fMaxTexture = m >= 1024 ? m : 1024;
         }
-        // nearest-neighbour at every size: integer factors are exact copies of the 1998 pixels,
-        // other factors repeat rows / columns unevenly but never blur
-        const int k = 1;
-        const bool nearest = true;
+        const bool smart = fGui->smartPixels() && s > 1.0 && std::fabs(s - std::round(s)) >= 1e-6;
+        const bool filtered = smart && fPixelFilter.available();
+        // Older fixed-function drivers can approximate the same effect by first
+        // doubling the bitmap, then interpolating. Bound this fallback to 2x.
+        const int k = smart && !filtered && fMaxTexture >= 2048 ? 2 : 1;
         if (fGui->needsRepaint() || !fTextureValid || k != fTextureScale) upload(fGui->render(), k);
 
         glMatrixMode(GL_PROJECTION);
@@ -800,12 +808,13 @@ protected:
 
         glEnable(GL_TEXTURE_2D);
         glBindTexture(GL_TEXTURE_2D, fTexture);
-        const GLint filter = nearest ? GL_NEAREST : GL_LINEAR;
+        const GLint filter = smart ? GL_LINEAR : GL_NEAREST;
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+        if (filtered) fPixelFilter.begin(fTextureW, fTextureH, s);
         const double dw = Gui::kWidth * s, dh = Gui::kHeight * s;
         const double u = (double)fImageW / fTextureW, v = (double)fImageH / fTextureH;
         glBegin(GL_QUADS);
@@ -814,6 +823,7 @@ protected:
         glTexCoord2d(u, v);     glVertex2d(dw, dh);
         glTexCoord2d(0.0, v);   glVertex2d(0.0, dh);
         glEnd();
+        if (filtered) fPixelFilter.end();
         glBindTexture(GL_TEXTURE_2D, 0);
         glDisable(GL_TEXTURE_2D);
 
@@ -874,7 +884,7 @@ protected:
         return s > 0.05 ? s : 1.0;
     }
 
-    // the panel pixel that nearest-neighbour sampling shows under this window pixel (sampled at its centre)
+    // The panel pixel under the centre of this screen pixel, independent of the filter.
     static int toLayout(double v, double s) { return (int)std::floor((std::floor(v) + 0.5) / s); }
 
     bool onMouse(const MouseEvent& ev) override
@@ -1056,6 +1066,10 @@ protected:
         }
         case kCmdUiOptions:
             savePrefs();
+            break;
+        case kCmdSmartPixels:
+            if (!mergeSettings({{"smartpixels", fGui->smartPixels() ? "1" : "0"}}))
+                fGui->setStatus("Pixel scaling changed, but could not be saved");
             break;
         case kCmdMidi: fGui->openMessage("MIDI", kTextMidi); break;
         case kCmdExit:
@@ -1690,14 +1704,17 @@ private:
     bool fSizing = false;               // the size grip holds the mouse
     double fSizeX0 = 0.0, fSizeY0 = 0.0, fSizeZ0 = 1.0;
     uint fZoomReqW = 0, fZoomReqH = 0;  // size asked from the host, until it is applied
+    int fRequestedZoom = 0;            // last requested factor in thousandths, before aspect fitting
     int fZoomRetries = 0, fZoomRetryMs = 0;
     uint fLastW = 0, fLastH = 0;
-    int fSettleMs = 0, fUptimeMs = 0, fScreenMs = 0, fMaxExact = 0;
+    int fSettleMs = 0, fUptimeMs = 0, fScreenMs = 0;
+    double fZoomLimit = 0.0;
     bool fZoomSavePending = false;      // remember the size once it has settled
     int fZoomRestore = 0;               // remembered zoom (1/1000) to request on the first idle
     bool fFirstIdle = true;
 
     // texture
+    probe::gui::PixelFilter fPixelFilter;
     GLuint fTexture = 0;
     int fTextureW = 0, fTextureH = 0, fImageW = 0, fImageH = 0, fTextureScale = 0, fMaxTexture = 0;
 #ifdef DISTRHO_OS_MAC

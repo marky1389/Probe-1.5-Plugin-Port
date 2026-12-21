@@ -1,4 +1,4 @@
-PROBE 1.5 CLv8 - plugin port of Synoptic's "PROBE The Virtual Analog Studio" (1998)
+PROBE 1.5 CLv9 - plugin port of Synoptic's "PROBE The Virtual Analog Studio" (1998)
 ================================================================================
 
 The synthesizer engine, sound format, control panel and step sequencer of ptvas-15.exe,
@@ -7,7 +7,7 @@ instrument for the Mac (Apple Silicon). The DSP was reverse engineered from the
 original code and checked against it sample by sample, and the panel is drawn from the
 original bitmaps with the original drawing routines, so it looks and sounds like the 1998
 program. README-PORTING.md describes how the port was made and verified, and
-CHANGELOG.md lists what changed in each release (PROBE 1.5 CLv1 ... CLv8).
+CHANGELOG.md lists what changed in each release (PROBE 1.5 CLv1 ... CLv9).
 
 Everything the plugin needs (the original wave and filter tables, factory sounds,
 harmonic sets, panel bitmaps and backgrounds, the 13 demo songs and the 85 samples of
@@ -314,15 +314,16 @@ right-click menus)
   link, open its SOURCE menu and choose Clear link.
 
 Window size (bottom right corner)
-  The readout shows the window size in percent; its green LED lights when the size is
-  pixel-exact (every panel pixel is a whole square of screen pixels). Pixels are always
-  scaled with nearest-neighbour sampling, never blurred.
+  The readout shows the window size in percent. Its green LED lights at pixel-exact
+  sizes such as 100 % and 200 %. These always preserve the original pixels.
   - Drag the grip in the corner for any size. Whole sizes catch the corner when it comes
     within a few pixels of them.
-  - Click the readout, or right-click the readout or the grip, for the pixel-exact sizes:
-    100 %, 200 %, 300 %, 400 %. Sizes in between (150 %, 120 %, ...) must draw some
-    pixels wider than others, so only whole multiples are offered there. On Windows,
-    sizes larger than the screen are greyed out.
+  - Click the readout or right-click the grip to choose 100 %, 125 %, 150 %, 175 %,
+    200 %, 300 % or 400 %. On Windows, sizes larger than the screen are greyed out.
+  - Smart pixel scaling is on by default. Between whole sizes it softens only the
+    edges between pixels to keep small letters and lines even. Uncheck it in the same
+    menu for the original nearest-neighbour look. The choice stays on this computer
+    and applies to newly opened editors. It does not change the project or the sound.
   - The size is remembered with the other preferences and restored when the editor opens
     (resizing the host's window frame is remembered too).
   - On a scaled (HiDPI) screen the editor opens at the screen's scale, e.g. 150 %, and

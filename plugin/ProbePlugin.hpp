@@ -70,7 +70,7 @@ protected:
     const char* getMaker() const override { return "PROBE 1.5 port (original: Synoptic)"; }
     const char* getHomePage() const override { return "https://github.com/marky1389/Probe-1.5-Plugin-Port"; }
     const char* getLicense() const override { return "Proprietary original; port for personal use"; }
-    uint32_t getVersion() const override { return d_version(1, 5, 8); }   // PROBE 1.5 CLv8
+    uint32_t getVersion() const override { return d_version(1, 5, 9); }   // PROBE 1.5 CLv9
     int64_t getUniqueId() const override { return d_cconst('P', 'r', '1', '5'); }
 
     void initAudioPort(bool input, uint32_t index, AudioPort& port) override;

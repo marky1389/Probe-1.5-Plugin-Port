@@ -1,6 +1,6 @@
 # Porting PROBE 1.5 to a plugin — how it was done
 
-*Release: PROBE 1.5 CLv8 (see CHANGELOG.md for the history of the port).*
+*Release: PROBE 1.5 CLv9 (see CHANGELOG.md for the history of the port).*
 
 This document describes how Synoptic's *PROBE – The Virtual Analog Studio* 1.5 (1998, `ptvas-15.exe`) was turned into the VST3 / VST2 / CLAP instrument in this package, for Windows and Linux, and the VST3 / VST2 instrument for macOS (Apple Silicon). It covers what was in the original archive, how the program was analysed, how the port is built, how it was checked against the original, and where it deliberately differs. Section 8 describes the sequencer, arpeggiator clock, VCO panning and DC protection added in CLv5, section 9 the changes of CLv6, section 10 the macOS version (CLv7).
 
@@ -97,9 +97,11 @@ Every control on the panel is a host parameter (135 in total, with the PARM sett
 
 ### Window
 
-The panel is rendered in software at its native 789 × 466 pixels, uploaded as an OpenGL texture and scaled with nearest-neighbour sampling, so it never blurs. Mouse positions are mapped back through the same scale, which keeps hit-testing exact at any window size or DPI.
+The panel is rendered in software at its native 789 × 466 pixels and uploaded as an OpenGL texture. Whole zooms use nearest-neighbour sampling. At 200% every source pixel is a 2 × 2 block. The green LED marks these exact sizes. The mouse mapping uses the same scale in both display modes.
 
-Only whole zoom factors are pixel-exact: at 200 % every panel pixel is a 2 × 2 block, while at 150 % nearest-neighbour sampling must draw alternate pixels one and two screen pixels wide. The size menu (CLv4) therefore offers 100 %, 200 %, 300 % and 400 %, and the readout's LED shows when the current size is exact; the grip still allows any size. Size changes made from the panel go through the host (VST3 `IPlugFrame::resizeView`, CLAP `request_resize`, VST2 `audioMasterSizeWindow`), and the remembered size is requested once the editor runs, because hosts ask for the editor size before it exists.
+At fractional zooms, **Smart pixel scaling** adjusts the texture coordinates so a screen pixel that crosses a source edge blends the adjacent colours in proportion to their coverage. The fragment shader uses a single bilinear texture lookup. Interior pixels keep their original colour. Older drivers without shader support use a doubled texture with linear filtering where it fits, otherwise a linear lookup on the native texture. Turning the option off restores nearest-neighbour sampling. The local `smartpixels` setting defaults to on and stays out of host state.
+
+The size menu includes 125%, 150% and 175% alongside whole zooms. The grip allows any size. Requests go through the host (VST3 `IPlugFrame::resizeView`, CLAP `request_resize`, VST2 `audioMasterSizeWindow`). The editor restores the saved zoom once it opens and tolerates one pixel of aspect rounding at fractional sizes.
 
 ---
 

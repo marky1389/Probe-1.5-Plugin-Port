@@ -12,7 +12,7 @@
 namespace probe { struct SeqDoc; }
 namespace probe { namespace gui {
 
-constexpr const char* kVersionName = "PROBE 1.5 CLv8";
+constexpr const char* kVersionName = "PROBE 1.5 CLv9";
 
 enum Command {
     kCmdNew = 0, kCmdLoad, kCmdSave, kCmdWave, kCmdSeq, kCmdSplit, kCmdParm, kCmdMidi, kCmdExit,
@@ -24,10 +24,11 @@ enum Command {
     kCmdUiOptions = 4001,                          // PARM display / drawing options changed (persist)
     kCmdEngineSettings = 4002,                     // PARM engine settings changed (persist as the user's defaults)
     kCmdResetSettings = 4003,                      // PARM "Reset to defaults"
+    kCmdSmartPixels = 4004,                        // local display preference, never a host parameter
     kCmdLoadFactory = 5000,                        // + factory sound index (0 = Init)
     kCmdMorphPick = 6000,                          // + entry of the LOAD... list (factory sets, then "file")
     kCmdLoadPick = 7000,                           // + entry of the LOAD list (0 = file, then programs)
-    kCmdZoom = 8000                                // + percent: pixel-exact window size (100, 200, ...)
+    kCmdZoom = 8000                                // + percent: requested window size
 };
 
 // what the GUI needs from the plugin
@@ -130,11 +131,13 @@ public:
     void openMenu(int x, int y, std::vector<MenuItem> items, std::function<void(int)> onPick,
                   int ownerX0 = 0, int ownerY0 = 0, int ownerX1 = 0, int ownerY1 = 0);
 
-    // window size: the wrapper reports the zoom (window pixels per panel pixel) and the largest whole
+    // window size: the wrapper reports the zoom (window pixels per panel pixel) and the largest
     // zoom that fits the screen (0 = unknown). The readout and the size grip sit at the right end of the
     // tab bar; the wrapper performs the grip drag itself, because the window changes size under it.
-    void setZoom(double zoom, int maxExact);
+    void setZoom(double zoom, double limit);
     double zoom() const { return zoomNow; }
+    void setSmartPixels(bool on) { smart = on; dirty = true; }
+    bool smartPixels() const { return smart; }
     bool zoomGripAt(int x, int y, bool evenUnderMenu = false) const;
     void openZoomMenu(int x, int y);
     void closeMenu();
@@ -234,7 +237,8 @@ private:
     std::vector<FloatWindow*> stack;          // open floating windows, bottom to top
     FloatWindow* hoverWin = nullptr;          // window under the pointer (told when the pointer leaves)
     double zoomNow = 1.0;
-    int zoomMaxExact = 0;
+    double zoomLimit = 0.0;
+    bool smart = true;
     PopupMenu* menu = nullptr;
     void raise(FloatWindow* w);
     FloatWindow* windowAt(int x, int y) const;

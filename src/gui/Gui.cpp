@@ -897,12 +897,12 @@ bool Gui::zoomReadoutAt(int x, int y) const
     return x >= kZoomX0 && y >= kZoomY0 - 2 && x < kZoomX1 && y < kZoomY1 + 2 && uncovered(x, y);
 }
 
-void Gui::setZoom(double z, int maxExact)
+void Gui::setZoom(double z, double limit)
 {
     if (!(z > 0.0)) return;
-    if (std::fabs(z - zoomNow) > 1e-9 || maxExact != zoomMaxExact) {
+    if (std::fabs(z - zoomNow) > 1e-9 || limit != zoomLimit) {
         zoomNow = z;
-        zoomMaxExact = maxExact;
+        zoomLimit = limit;
         dirty = true;
     }
 }
@@ -1002,8 +1002,7 @@ void Gui::mouseDown(int x, int y, int button, int mods)
     if (dialog) { dialog->mouseDown(x, y, button, mods); dirty = true; return; }
     if (FloatWindow* w = windowAt(x, y)) { raise(w); w->mouseDown(x, y, button, mods); finishMenu(); dirty = true; return; }
     if ((button == 1 || button == 2) && (zoomReadoutAt(x, y) || zoomGripAt(x, y))) {
-        // window size: the readout (either button) and the grip (right button) offer the pixel-exact
-        // sizes; dragging the grip is done by the plugin wrapper
+        // The readout and grip open the size menu. The wrapper handles dragging the grip.
         if (button == 2 || zoomReadoutAt(x, y)) openZoomMenu(x, y);
         return;
     }
@@ -1435,29 +1434,42 @@ void Gui::openMenu(int x, int y, std::vector<MenuItem> items, std::function<void
 
 void Gui::openZoomMenu(int x, int y)
 {
-    // Whole zooms only: at 200 % every panel pixel is exactly 2 x 2 screen pixels, while sizes in
-    // between (e.g. 150 %) must draw some pixels wider than others. Free sizes stay available with
-    // the grip.
     std::vector<MenuItem> items;
-    items.push_back(MenuItem::head("Window size (pixel-exact)"));
-    const int cur = (int)std::lround(zoomNow);
-    const bool exact = std::fabs(zoomNow - cur) < 1e-6;
-    const int shown = std::max(4, std::min(zoomMaxExact, 8));
+    items.push_back(MenuItem::head("Window size"));
+    int selected = 0;
+    const bool exact = std::fabs(zoomNow - std::round(zoomNow)) < 1e-6;
+    const int shown = std::clamp((int)zoomLimit, 4, 8);
     char buf[96];
-    for (int k = 1; k <= shown; k++) {
+    for (int p = 100; p <= shown * 100; p += p < 200 ? 25 : 100) {
+        const double scale = p / 100.0;
         MenuItem m;
-        snprintf(buf, sizeof buf, "%d%%     %d x %d", k * 100, kWidth * k, kHeight * k);
+        // Match the aspect constraint that DPF applies to rounded window sizes.
+        const double fit = std::min(std::round(kWidth * scale) / kWidth, std::round(kHeight * scale) / kHeight);
+        const long w = std::lround(kWidth * fit), h = std::lround(kHeight * fit);
+        snprintf(buf, sizeof buf, "%d%%     %ld x %ld", p, w, h);
         m.text = buf;
-        m.id = kCmdZoom + k * 100;
-        m.checked = exact && k == cur;
-        if (zoomMaxExact > 0 && k > zoomMaxExact) { m.enabled = false; m.text += "  (larger than the screen)"; }
+        m.id = kCmdZoom + p;
+        m.checked = std::fabs(zoomNow - std::min(w / (double)kWidth, h / (double)kHeight)) < 1e-6;
+        if (m.checked) selected = p;
+        if (zoomLimit > 0 && scale > zoomLimit) { m.enabled = false; m.text += "  (larger than the screen)"; }
         items.push_back(m);
     }
     items.push_back(MenuItem::sep());
-    snprintf(buf, sizeof buf, "Now %d%%%s", (int)std::lround(zoomNow * 100.0), exact ? " (pixel-exact)" : "");
+    MenuItem filter;
+    filter.text = "Smart pixel scaling";
+    filter.id = kCmdSmartPixels;
+    filter.checked = smart;
+    items.push_back(filter);
+    items.push_back(MenuItem::sep());
+    const char* mode = exact ? "pixel-exact" : smart ? "smart" : "nearest";
+    if (selected) snprintf(buf, sizeof buf, "Now %d%% (%s)", selected, mode);
+    else snprintf(buf, sizeof buf, "Now %.1f%% (%s)", zoomNow * 100, mode);
     MenuItem now; now.text = buf; now.enabled = false; items.push_back(now);
     MenuItem hint; hint.text = "Drag the corner grip for any size"; hint.enabled = false; items.push_back(hint);
-    openMenu(x, y, std::move(items), [this](int id) { if (host) host->command(id); },
+    openMenu(x, y, std::move(items), [this](int id) {
+        if (id == kCmdSmartPixels) setSmartPixels(!smart);
+        if (host) host->command(id);
+    },
              kZoomX0, kZoomY0 - 2, kZoomX1, kZoomY1 + 2);
 }
 
