@@ -19,6 +19,7 @@ D="$OUTP/$NAME"
 cp -R bin/PROBE.vst3 bin/PROBE.vst "$D/"
 cp tools/mac/README-Mac.txt "$D/Read me first.txt"
 cp docs/README.txt "$D/Manual.txt"
+cp docs/FONT-LICENSE.txt "$D/Font license.txt"
 cp docs/CHANGELOG.md "$D/Changes.txt"
 
 # installer: both formats into /Library/Audio/Plug-Ins. Files an installer writes carry no download mark

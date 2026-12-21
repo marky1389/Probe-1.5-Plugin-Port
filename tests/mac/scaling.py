@@ -14,36 +14,6 @@ def load_frame(folder, number):
     return w, h, rgb
 
 
-def compare_pixels(base, nearest, smart):
-    # Check a grid across the stationary controls. A screen pixel at x spans
-    # [x, x+1]. Its share of the first source column ends at (i+1)*zoom.
-    w, h, rgb = smart
-    assert nearest[:2] == (w, h)
-    zoom = min(w / 789, h / 466)
-    error = original_error = count = bad = 0
-    for y in range(3, int(255 * zoom), 5):
-        j = int(y / zoom)
-        b = min(1, (j + 1) * zoom - y)
-        for x in range(3, int(780 * zoom), 5):
-            i = int(x / zoom)
-            a = min(1, (i + 1) * zoom - x)
-            for c in range(3):
-                p = 3 * (j * 789 + i) + c
-                q = p + 3 * 789
-                upper = a * base[p] + (1 - a) * base[p + 3]
-                lower = a * base[q] + (1 - a) * base[q + 3]
-                ideal = b * upper + (1 - b) * lower
-                dest = 3 * (y * w + x) + c
-                delta = abs(rgb[dest] - ideal)
-                original_error += abs(nearest[2][dest] - ideal)
-                error += delta
-                bad += delta > 3
-                count += 1
-    print(f"{w}x{h} mean channel error (0-255) smart {error/count:.3f}, "
-          f"nearest {original_error/count:.3f}, over 3 levels {bad}/{count}")
-    assert error < original_error and error < count and bad < count * 0.01
-
-
 def check(folder):
     home = folder / "panel-home"
     cfg = home / "Library/Application Support/PROBE/PROBE-ui.cfg"
@@ -58,15 +28,26 @@ def check(folder):
     for n, dims in [(4, (789, 466)), (6, (986, 582)), (8, (1184, 699)),
                     (10, (1381, 816)), (12, (1578, 932))]:
         assert frames[n][:2] == dims, (n, frames[n][:2])
-    assert frames[4] == frames[5] and frames[12] == frames[13], "whole zoom changed"
-    for off, on in [(3, 1), (6, 7), (8, 9), (10, 11)]:
-        compare_pixels(frames[4][2], frames[off], frames[on])
-    assert frames[14] == frames[6] and frames[15] == frames[7], "125% changed on reopen"
+    assert frames[4] == frames[5], "100% changed"
+    subprocess.run(["out/tools/vector", "--expected", str(folder)], check=True)
+    # Keep the actual GL readbacks for diagnosing any pixel mismatch on a runner.
+    for n in (1, 4, 6, 7, 9, 11, 13, 14, 15):
+        shutil.copyfile(folder / f"panel-{n}-gl.png", f"out/renders/scaling-{n}.png")
+    for off, on in [(3, 1), (6, 7), (8, 9), (10, 11), (12, 13)]:
+        w, h, rgb = frames[on]
+        expected = (folder / f"expected-{w}.ppm").read_bytes().split(b"\n", 3)[-1]
+        assert frames[off][:2] == (w, h) and frames[off][2] != rgb, (w, "toggle had no effect")
+        assert rgb == expected, (w, "OpenGL presentation differs from the vector scene")
+        print(f"{w}x{h} vector frame matched every displayed RGB sample")
     prefs = dict(item.split("=", 1) for item in cfg.read_text().strip().split(";") if "=" in item)
     assert prefs["zoom"] == "1250" and prefs["smartpixels"] == "1" and prefs["vcopan"] == "1"
+    for before, after in [(6, 14), (7, 15)]:
+        assert frames[before][:2] == frames[after][:2], (after, "125% size changed on reopen")
+        a, b = frames[before][2], frames[after][2]
+        assert a == b, (after, "125% changed on reopen", sum(i != j for i, j in zip(a, b)), "channels differ")
     for n, name in [(1, "smart"), (2, "menu"), (3, "nearest")]:
         shutil.copyfile(folder / f"panel-{n}-gl.png", f"out/renders/scaling-{name}.png")
-    print("100% and 200% unchanged. 125% and the filter preference survived reopening.")
+    print("100% unchanged. 125% and the filter preference survived reopening.")
 
 
 if __name__ == "__main__":

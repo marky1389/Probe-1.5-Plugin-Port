@@ -15,6 +15,7 @@ public:
     explicit FloatWindow(Gui* g) : gui(g) {}
     virtual ~FloatWindow() {}
     virtual bool isOpen() const = 0;
+    virtual Bounds bounds() const = 0;
     virtual void close() = 0;
     virtual bool contains(int x, int y) const = 0;
     virtual bool capturing() const = 0;
@@ -23,7 +24,7 @@ public:
     virtual void mouseUp(int x, int y, int button, int mods) = 0;
     virtual void wheel(int x, int y, float dy, int mods) = 0;
     virtual void idle(int ms) { (void)ms; }
-    virtual void paint(Image& out) = 0;
+    virtual void paint(Canvas& out) = 0;
     virtual int cursorAt(int x, int y) const = 0;
     virtual void mouseLeave() {}    // the pointer left the window (hover feedback)
     virtual void rebuild() {}       // background / theme changed
@@ -33,9 +34,9 @@ protected:
 };
 
 // window chrome shared by the floating windows and dialogs (Windows 98 style, themed as "Windows")
-void paintWindowFrame(const Gui* g, Image& out, int x, int y, int w, int h, const std::string& title, bool closeBox);
-void paintBevel(const Gui* g, Image& out, int x0, int y0, int x1, int y1, bool sunken);
-void paintPushButton(const Gui* g, Image& out, int x, int y, int w, int h, const char* text, bool down);
+void paintWindowFrame(const Gui* g, Canvas& out, int x, int y, int w, int h, const std::string& title, bool closeBox);
+void paintBevel(const Gui* g, Canvas& out, int x0, int y0, int x1, int y1, bool sunken);
+void paintPushButton(const Gui* g, Canvas& out, int x, int y, int w, int h, const char* text, bool down);
 
 // The "AS" window of the original (FUN_00408c70 / FUN_00408f20 / FUN_004094c0 / FUN_004097f0):
 // 20 harmonic sliders for two morph slots, morph source, level, presets, copy/paste and PMF files.
@@ -45,6 +46,7 @@ public:
     void open(int block);          // F::MWA_VCO1 / MWA_VCO2 / MWA_LFO1 / MWA_LFO2
     void close() override;
     bool isOpen() const override { return block >= 0; }
+    Bounds bounds() const override { return {wx,wy,wx+kClientW+2*kFrame,wy+kClientH+kCaption+2*kFrame}; }
     int currentBlock() const { return block; }
     void rebuild() override;       // background / theme changed
     void sync() override;          // sound changed outside the editor
@@ -56,7 +58,7 @@ public:
     void mouseUp(int x, int y, int button, int mods) override;
     void wheel(int x, int y, float dy, int mods) override;
     void idle(int ms) override;
-    void paint(Image& out) override;
+    void paint(Canvas& out) override;
     bool loadPmf(const unsigned char* data, size_t size);   // LOAD... result
     bool fftIn(const int16_t* samples, size_t frames, int sampleRate);   // FFT IN result (FUN_00409ee0)
     std::vector<uint8_t> savePmf() const;
@@ -70,7 +72,7 @@ private:
     void command(Ctl& c);          // FUN_004094c0
     int32_t* blk();
     void buildControls();
-    void paintWave(Image& out, int ox, int oy);
+    void paintWave(Canvas& out, int ox, int oy);
     // PARM "draw harmonics": the harmonic under the pointer takes the pointer's height
     int harmonicAt(int lx, int ly) const;           // -1 outside the harmonic sliders (client coordinates)
     int valueAtY(const Ctl& c, int ly) const;       // slider value whose knob centre is at client y
@@ -96,11 +98,12 @@ public:
     static Dialog* settings(Gui* g);                 // PARM (values from the panel's parameters)
     static Dialog* about(Gui* g);                    // the original's splash screen
     bool isSettings() const { return kind == kSettings; }
+    Bounds bounds() const { return {x,y,x+w,y+h}; }
     // list of names; a click sends command cmdBase + index (and closes the list when closeOnPick)
     static Dialog* list(Gui* g, const std::string& title, const std::vector<std::string>& names, int current,
                         int cmdBase, bool closeOnPick);
 
-    void paint(Image& out);
+    void paint(Canvas& out);
     void mouseDown(int x, int y, int button, int mods);
     void mouseMove(int x, int y, int mods);
     void mouseUp(int x, int y, int button, int mods);

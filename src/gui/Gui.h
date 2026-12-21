@@ -1,6 +1,7 @@
 // PROBE GUI - the main panel, reproduced from the original CSyntheView (FUN_0042d700 and the LLDCtrl class)
 #pragma once
 #include "Graphics.h"
+#include "WindowMotion.h"
 #include "Controls.h"
 #include "Theme.h"
 #include "../engine/patch.h"
@@ -12,7 +13,7 @@
 namespace probe { struct SeqDoc; }
 namespace probe { namespace gui {
 
-constexpr const char* kVersionName = "PROBE 1.5 CLv9";
+constexpr const char* kVersionName = "PROBE 1.5 CLv10";
 
 enum Command {
     kCmdNew = 0, kCmdLoad, kCmdSave, kCmdWave, kCmdSeq, kCmdSplit, kCmdParm, kCmdMidi, kCmdExit,
@@ -154,7 +155,7 @@ public:
 
     // drawing
     bool needsRepaint() const { return dirty; }
-    const Image& render();
+    const Image& render(int width = kWidth, int height = kHeight, bool animate = false);
 
     // dialogs opened by the plugin wrapper
     void openSettings();
@@ -203,11 +204,11 @@ private:
     void syncCtl(Ctl& c) const;
     bool arpDivMode(const Ctl& c) const;           // TEMPO shown and set as a note value of the host tempo
     int stepValue(const Ctl& c, int dir) const;    // value one spin / wheel step away
-    void paintKeyboard(Image& fb);
-    void paintTabs(Image& fb);
-    void paintMeter(Image& fb);
-    void paintLed(Image& fb, const Led& l);
-    void paintZoom(Image& fb);
+    void paintKeyboard(Canvas& fb);
+    void paintTabs(Canvas& fb);
+    void paintMeter(Canvas& fb);
+    void paintLed(Canvas& fb, const Led& l);
+    void paintZoom(Canvas& fb);
     bool zoomReadoutAt(int x, int y) const;
     bool uncovered(int x, int y) const;            // no menu, dialog or floating window over this point
     int keyboardNoteAt(int x, int y, int& vel) const;
@@ -263,7 +264,9 @@ private:
     int statusMs = 0;
     std::vector<std::string> factoryNames; int factoryCurrent = -1;
 
-    Image fb;
+    VectorRenderer renderer;
+    WindowMotion motion;
+    unsigned dialogGeneration = 0, menuGeneration = 0;
     bool dirty = true;
     int captured = -1;          // index of the control holding the mouse
     int cursor = 0;
@@ -273,6 +276,7 @@ private:
     std::vector<Dialog*> retired;            // closed dialogs, deleted outside their own event handlers
     void retireDialog();
     friend class AdditiveEditor;
+    friend class SequencerWindow;
     friend class Dialog;
 };
 

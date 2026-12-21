@@ -10,7 +10,7 @@
 namespace probe { namespace gui {
 
 namespace {
-void frame3d(Image& o, int x0, int y0, int x1, int y1, uint32_t tl, uint32_t br)
+void frame3d(Canvas& o, int x0, int y0, int x1, int y1, uint32_t tl, uint32_t br)
 {
     gdiLine(o, x0, y1 - 1, x0, y0, tl);
     gdiLine(o, x0, y0, x1, y0, tl);
@@ -50,7 +50,7 @@ const char* const kViaLong[4] = {"None", "CTL1 (mod wheel)", "VELO (velocity)", 
 const char* const kDstNames[10] = {"VCO I", "VCO II", "VCO III", "VCF I", "VCF II", "VCA", "PAN", "PAN 1", "PAN 2", "PAN 3"};
 constexpr int kPanDsts = 4;
 
-void dropArrow(Image& o, int x, int y, uint32_t c)
+void dropArrow(Canvas& o, int x, int y, uint32_t c)
 {
     for (int r = 0; r < 4; r++) for (int i = r; i < 7 - r; i++) o.set(x + i, y + r, c);
 }
@@ -123,17 +123,17 @@ int ToolWindow::cursorAt(int x, int y) const
     return clientCursor(x - (wx + kFrame), y - (wy + kFrame + kCaption));
 }
 
-void ToolWindow::paint(Image& out)
+void ToolWindow::paint(Canvas& out)
 {
     if (!open_) return;
     const int Wd = cw + 2 * kFrame, Hd = ch + kCaption + 2 * kFrame;
     paintWindowFrame(gui, out, wx, wy, Wd, Hd, title, true);
-    Image client(cw, ch, W(0xc0c0c0));
+    Canvas client(cw, ch, W(0xc0c0c0));
     paintClient(client);
     blit(out, wx + kFrame, wy + kFrame + kCaption, client, 0, 0, cw, ch);
 }
 
-void ToolWindow::groupBox(Image& o, int x0, int y0, int x1, int y1, const char* t) const
+void ToolWindow::groupBox(Canvas& o, int x0, int y0, int x1, int y1, const char* t) const
 {
     // etched frame with the title cut into the top edge
     frame3d(o, x0, y0 + 6, x1, y1, W(0x808080), W(0xffffff));
@@ -145,7 +145,7 @@ void ToolWindow::groupBox(Image& o, int x0, int y0, int x1, int y1, const char* 
     }
 }
 
-void ToolWindow::boldText(Image& o, int x, int y, const char* s, uint32_t c) const
+void ToolWindow::boldText(Canvas& o, int x, int y, const char* s, uint32_t c) const
 {
     drawTextBold(o, x, y, s, c);
 }
@@ -307,7 +307,7 @@ int ThemeEditor::clientCursor(int cx, int cy) const
     return 0;
 }
 
-void ThemeEditor::paintClient(Image& o)
+void ThemeEditor::paintClient(Canvas& o)
 {
     const uint32_t ink = W(0x000000);
     // --- part list
@@ -350,7 +350,8 @@ void ThemeEditor::paintClient(Image& o)
             case 2: c0 = c1 = mix(0x000000, 0xffffff, t); break;                         // brightness: black -> white
             default: c0 = mix(0x808080, 0x000000, t); c1 = mix(0x808080, 0xffffff, t); break;   // contrast: flat -> hard
             }
-            for (int j = 0; j < th; j++) o.set(kTrackX + i, ty + j, j < th / 2 ? c0 : c1);
+            fillRect(o,kTrackX+i,ty,kTrackX+i+1,ty+th/2,c0);
+            fillRect(o,kTrackX+i,ty+th/2,kTrackX+i+1,ty+th,c1);
         }
         frame3d(o, kTrackX - 1, ty - 1, kTrackX + kTrackW + 1, ty + th + 1, W(0x808080), W(0xffffff));
         // neutral mark
@@ -403,14 +404,14 @@ uint32_t inkOn(uint32_t bg)   // black or white, whichever reads better on bg
     return luma > 140 ? 0x000000 : 0xffffff;
 }
 
-void hatch(Image& o, int x0, int y0, int x1, int y1, uint32_t c)
+void hatch(Canvas& o, int x0, int y0, int x1, int y1, uint32_t c)
 {
     for (int y = y0; y < y1; y++)
         for (int x = x0; x < x1; x++)
             if (((x + y) & 3) == 0) o.set(x, y, c);
 }
 
-void dottedRect(Image& o, int x0, int y0, int x1, int y1, uint32_t c)   // focus rectangle, [x0,x1) x [y0,y1)
+void dottedRect(Canvas& o, int x0, int y0, int x1, int y1, uint32_t c)   // focus rectangle, [x0,x1) x [y0,y1)
 {
     for (int x = x0; x < x1; x++) { if (((x + y0) & 1) == 0) o.set(x, y0, c); if (((x + y1 - 1) & 1) == 0) o.set(x, y1 - 1, c); }
     for (int y = y0; y < y1; y++) { if (((x0 + y) & 1) == 0) o.set(x0, y, c); if (((x1 - 1 + y) & 1) == 0) o.set(x1 - 1, y, c); }
@@ -727,7 +728,7 @@ std::string RoutingMatrix::help(const Hit& h) const
     return buf;
 }
 
-void RoutingMatrix::paintClient(Image& o)
+void RoutingMatrix::paintClient(Canvas& o)
 {
     const uint32_t ink = W(0x000000);
     const bool led = gui->scheme.led;
@@ -923,7 +924,7 @@ std::function<void(int)> PopupMenu::takePick(int& id)
     return chosen >= 0 ? pick : std::function<void(int)>();
 }
 
-void PopupMenu::paint(Image& out) const
+void PopupMenu::paint(Canvas& out) const
 {
     auto W = [&](uint32_t c) { return gui->tc(kTpWindows, c); };
     fillRect(out, x, y, x + w, y + h, W(0xc0c0c0));
@@ -944,13 +945,7 @@ void PopupMenu::paint(Image& out) const
         const bool hot = (int)i == hover && m.enabled;
         if (hot) fillRect(out, x + 3, iy, x + w - 3, iy + 16, W(0x000080));
         const uint32_t ink = !m.enabled ? W(0x808080) : hot ? W(0xffffff) : W(0x000000);
-        if (m.checked) {   // check mark
-            for (int k = 0; k < 7; k++) {
-                const int dy = k < 3 ? k : 4 - (k - 2);
-                out.set(x + 8 + k, iy + 7 + dy, ink);
-                out.set(x + 8 + k, iy + 8 + dy, ink);
-            }
-        }
+        if (m.checked) tickMark(out,x+8,iy+7,ink);
         drawText(out, x + 22, iy + 1, m.text.c_str(), ink, x + 3, x + w - 4);
     }
 }

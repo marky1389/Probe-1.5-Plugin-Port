@@ -87,7 +87,7 @@ int ProbePlugin::defaultValue(int index) const
 
 const char* ProbePlugin::getDescription() const
 {
-    return "PROBE 1.5 CLv9 - port of Synoptic PROBE 1.5 (1998): 3 VCOs with additive synthesis, 2 multimode VCFs, "
+    return "PROBE 1.5 CLv10 - port of Synoptic PROBE 1.5 (1998): 3 VCOs with additive synthesis, 2 multimode VCFs, "
            "2 LFOs, 2 ADSRs, 4 modulation links, noise, arpeggiator, distortion, delay, reverb and the "
            "17-track step sequencer.";
 }

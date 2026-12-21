@@ -40,7 +40,7 @@ void presetHarmonics(int type, double* h, int n, double* level)
 inline double getD(const int32_t* p) { double d; memcpy(&d, p, 8); return d; }
 inline void setD(int32_t* p, double d) { memcpy(p, &d, 8); }
 
-void frame3d(Image& o, int x0, int y0, int x1, int y1, uint32_t tl, uint32_t br)
+void frame3d(Canvas& o, int x0, int y0, int x1, int y1, uint32_t tl, uint32_t br)
 {
     gdiLine(o, x0, y1 - 1, x0, y0, tl);
     gdiLine(o, x0, y0, x1, y0, tl);
@@ -48,7 +48,7 @@ void frame3d(Image& o, int x0, int y0, int x1, int y1, uint32_t tl, uint32_t br)
     gdiLine(o, x0, y1 - 1, x1 - 1, y1 - 1, br);
 }
 
-void drawCaption(const Gui* g, Image& o, int x, int y, int w, const std::string& title)
+void drawCaption(const Gui* g, Canvas& o, int x, int y, int w, const std::string& title)
 {
     // small caption bar, Windows 98 style (navy to blue)
     for (int i = 0; i < w; i++) {
@@ -56,30 +56,30 @@ void drawCaption(const Gui* g, Image& o, int x, int y, int w, const std::string&
         const int gg = 0 + (132 - 0) * i / std::max(1, w - 1);
         const int b = 128 + (208 - 128) * i / std::max(1, w - 1);
         const uint32_t c = g->tc(kTpWindows, rgb(r, gg, b));
-        for (int j = 0; j < 16; j++) o.set(x + i, y + j, c);
+        fillRect(o, x+i, y, x+i+1, y+16, c);
     }
     const uint32_t ink = g->tc(kTpWindows, 0xffffff);
     drawTextBold(o, x + 4, y + 2, title.c_str(), ink, x, x + w - 20);
 }
 
-void drawCloseBox(const Gui* g, Image& o, int x, int y)
+void drawCloseBox(const Gui* g, Canvas& o, int x, int y)
 {
     fillRect(o, x, y, x + 14, y + 12, g->tc(kTpWindows, 0xc0c0c0));
     frame3d(o, x, y, x + 14, y + 12, g->tc(kTpWindows, 0xffffff), g->tc(kTpWindows, 0x404040));
     const uint32_t ink = g->tc(kTpWindows, 0x000000);
-    for (int i = 0; i < 6; i++) {
-        o.set(x + 4 + i, y + 3 + i, ink); o.set(x + 5 + i, y + 3 + i, ink);
-        o.set(x + 9 - i, y + 3 + i, ink); o.set(x + 10 - i, y + 3 + i, ink);
+    for (int k=0; k<2; ++k) {
+        gdiLine(o,x+4+k,y+3,x+10+k,y+9,ink);
+        gdiLine(o,x+9+k,y+3,x+3+k,y+9,ink);
     }
 }
 } // namespace
 
-void paintBevel(const Gui* g, Image& o, int x0, int y0, int x1, int y1, bool sunken)
+void paintBevel(const Gui* g, Canvas& o, int x0, int y0, int x1, int y1, bool sunken)
 {
     frame3d(o, x0, y0, x1, y1, g->tc(kTpWindows, sunken ? 0x808080 : 0xffffff), g->tc(kTpWindows, sunken ? 0xffffff : 0x404040));
 }
 
-void paintWindowFrame(const Gui* g, Image& out, int x, int y, int w, int h, const std::string& title, bool closeBox)
+void paintWindowFrame(const Gui* g, Canvas& out, int x, int y, int w, int h, const std::string& title, bool closeBox)
 {
     fillRect(out, x, y, x + w, y + h, g->tc(kTpWindows, 0xc0c0c0));
     frame3d(out, x, y, x + w, y + h, g->tc(kTpWindows, 0xdfdfdf), g->tc(kTpWindows, 0x000000));
@@ -88,7 +88,7 @@ void paintWindowFrame(const Gui* g, Image& out, int x, int y, int w, int h, cons
     if (closeBox) drawCloseBox(g, out, x + w - 19, y + 5);
 }
 
-void paintPushButton(const Gui* g, Image& out, int x, int y, int w, int h, const char* text, bool down)
+void paintPushButton(const Gui* g, Canvas& out, int x, int y, int w, int h, const char* text, bool down)
 {
     fillRect(out, x, y, x + w, y + h, g->tc(kTpWindows, 0xc0c0c0));
     frame3d(out, x, y, x + w, y + h, g->tc(kTpWindows, down ? 0x404040 : 0xffffff), g->tc(kTpWindows, down ? 0xffffff : 0x404040));
@@ -478,11 +478,11 @@ void AdditiveEditor::idle(int ms)
     }
 }
 
-void AdditiveEditor::paintWave(Image& out, int ox, int oy)
+void AdditiveEditor::paintWave(Canvas& out, int ox, int oy)
 {
     // FUN_004097f0 + FUN_0041dc40: 207 points of the current slot
     const int W = 0xcf, H = 0x6c;
-    Image t(W, H, gui->tc(kTpDisplays, gui->scheme.led ? 0x000000 : gui->scheme.gray));   // FillSolidRect: LCD gray / LED black
+    Canvas t(W, H, gui->tc(kTpDisplays, gui->scheme.led ? 0x000000 : gui->scheme.gray));   // FillSolidRect: LCD gray / LED black
     const Tables* T = Tables::get(44100).get();
     int32_t* bl = blk();
     const int base = slot == 2 ? MWA::SLOT2_D : MWA::SLOT1_D;
@@ -507,14 +507,14 @@ void AdditiveEditor::paintWave(Image& out, int ox, int oy)
     blit(out, ox + 0x11, oy + 0xd, t, 0, 0, W, H);
 }
 
-void AdditiveEditor::paint(Image& out)
+void AdditiveEditor::paint(Canvas& out)
 {
     if (block < 0) return;
     const Scheme& s = gui->ctlScheme;
     const int W = kClientW + 2 * kFrame, H = kClientH + kCaption + 2 * kFrame;
     paintWindowFrame(gui, out, wx, wy, W, H, title, true);
     const int cx = wx + kFrame, cy = wy + kFrame + kCaption;
-    Image client(kClientW, kClientH, 0);
+    Canvas client(kClientW, kClientH, 0);
     blit(client, 0, 0, panel, 0, 0, kClientW, kClientH);
     paintWave(client, 0, 0);
     for (size_t i = 0; i < ctls.size(); i++) paintCtl(client, ctls[i], s, captured == (int)i);
@@ -727,14 +727,9 @@ void Dialog::layout()
     }
 }
 
-void Dialog::paint(Image& out)
+void Dialog::paint(Canvas& out)
 {
-    // dim the panel behind
-    for (int j = 0; j < out.h; j++)
-        for (int i = 0; i < out.w; i++) {
-            uint32_t& p = out.px[(size_t)j * out.w + i];
-            p = ((p >> 1) & 0x7f7f7f);
-        }
+    out.dim();
     auto W = [&](uint32_t c) { return gui->tc(kTpWindows, c); };
     paintWindowFrame(gui, out, x, y, w, h, title, false);
     const uint32_t ink = W(0x000000);
@@ -762,7 +757,7 @@ void Dialog::paint(Image& out)
         auto check = [&](int cy, bool on, const char* label) {
             fillRect(out, x + 14, y + cy + 2, x + 27, y + cy + 15, W(0xffffff));
             frame3d(out, x + 14, y + cy + 2, x + 27, y + cy + 15, W(0x808080), W(0xffffff));
-            if (on) for (int i = 0; i < 7; i++) { out.set(x + 17 + i, y + cy + 8 + (i < 3 ? i : 4 - (i - 2)), ink); out.set(x + 17 + i, y + cy + 9 + (i < 3 ? i : 4 - (i - 2)), ink); }
+            if (on) tickMark(out,x+17,y+cy+8,ink);
             drawText(out, x + 34, y + cy + 3, label, ink);
         };
         auto sep = [&](int sy) {

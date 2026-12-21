@@ -52,7 +52,7 @@ std::string stem(const std::string& path)
     return b;
 }
 
-void frame3(Image& o, int x0, int y0, int x1, int y1, uint32_t tl, uint32_t br)
+void frame3(Canvas& o, int x0, int y0, int x1, int y1, uint32_t tl, uint32_t br)
 {
     gdiLine(o, x0, y1 - 1, x0, y0, tl);
     gdiLine(o, x0, y0, x1, y0, tl);
@@ -857,7 +857,7 @@ int SequencerWindow::cursorAt(int x, int y) const
 // ---------------------------------------------------------------------------------------------
 // painting
 
-void SequencerWindow::paintTracks(Image& o)
+void SequencerWindow::paintTracks(Canvas& o)
 {
     // FUN_00422f30 / FUN_00422d80 / FUN_00422e30
     auto W = [&](uint32_t c) { return gui->tc(kTpWindows, c); };
@@ -894,7 +894,7 @@ void SequencerWindow::paintTracks(Image& o)
     }
 }
 
-void SequencerWindow::paintGrid(Image& o)
+void SequencerWindow::paintGrid(Canvas& o)
 {
     // FUN_00423650: the notes of the current pattern (velocity bar, transposition label ANDed on)
     const seq::Pattern& pt = doc->song.patterns[pattern()];
@@ -905,17 +905,12 @@ void SequencerWindow::paintGrid(Image& o)
             const int x = cellX(s), y = cellY(t);
             blit(o, x, y, cells, 0, std::max(0, std::min(12, st.vel / 10)) * 17, 19, 17);
             const int ly = std::max(-24, std::min(12, (int)st.transp)) * 9 + 0xd9;
-            for (int j = 0; j < 8; j++)
-                for (int i = 0; i < 16; i++) {
-                    const int px = x + 1 + i, py = y + 2 + j;
-                    if (px >= o.w || py >= o.h || ly + j >= labels.h) continue;
-                    o.set(px, py, o.get(px, py) & labels.get(i, ly + j));
-                }
+            mask(o, x + 1, y + 2, labels, 0, ly, 16, 8);
         }
     }
 }
 
-void SequencerWindow::paintLights(Image& o)
+void SequencerWindow::paintLights(Canvas& o)
 {
     // FUN_00422cb0 / FUN_00422b90: green = the pattern's last step, red = the step playing
     const int len = doc->song.patterns[pattern()].length;
@@ -924,11 +919,11 @@ void SequencerWindow::paintLights(Image& o)
         blit(o, status.step * 21 + 0x6b, 0x15e, leds, 10, 1, 7, 7);
 }
 
-void SequencerWindow::paintEdit(Image& o)
+void SequencerWindow::paintEdit(Canvas& o)
 {
     // FUN_0041f190: background, parameter name, root note, bars, centre line
     auto W = [&](uint32_t c) { return gui->tc(kTpWindows, c); };
-    Image e(kEditW, kEditH, 0);
+    Canvas e(kEditW, kEditH, 0);
     blit(e, 0, 0, editBg, 0, 0, kEditW, kEditH);
     const uint32_t face = W(0xc0c0c0), ink = W(0x000000), bar = W(0xffff00);
     const seq::TrackPattern& p = doc->song.patterns[pattern()].tracks[editTrack];
@@ -965,13 +960,13 @@ void SequencerWindow::paintEdit(Image& o)
     frame3(o, ex - 1, ey - 1, ex + kEditW + 1, ey + kEditH + 1, W(0xffffff), W(0x404040));
 }
 
-void SequencerWindow::paint(Image& out)
+void SequencerWindow::paint(Canvas& out)
 {
     if (!open_) return;
     const int cw = clientW();
     std::string title = doc->fileName.empty() ? std::string("Sequencer") : doc->fileName + " - Sequencer";
     paintWindowFrame(gui, out, wx, wy, cw + 2 * kFrame, kClientH + kCaption + 2 * kFrame, title, true);
-    Image client(kClientW, kClientH, 0);
+    Canvas client(kClientW, kClientH, 0);
     blit(client, 0, 0, bg, 0, 0, kClientW, kClientH);
     paintTracks(client);
     paintGrid(client);
@@ -982,8 +977,15 @@ void SequencerWindow::paint(Image& out)
         if (c.id == kIdEditExit || c.id == kIdEditClear) continue;
         paintCtl(client, c, gui->ctlScheme, captured == (int)i);
     }
-    if (editOpen) paintEdit(client);
     blit(out, wx + kFrame, wy + kFrame + kCaption, client, 0, 0, cw, kClientH);
+    if (editOpen && !hidden) {
+        const int x=wx+kFrame+ex, y=wy+kFrame+kCaption+ey;
+        if (gui->motion.window(out,WindowMotion::StepEditor,{x,y,x+kEditW,y+kEditH})) {
+            client.ops.clear();
+            paintEdit(client);
+            blit(out, wx + kFrame, wy + kFrame + kCaption, client, 0, 0, cw, kClientH);
+        }
+    }
 }
 
 }} // namespace probe::gui

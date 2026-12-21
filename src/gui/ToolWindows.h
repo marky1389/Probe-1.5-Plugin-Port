@@ -14,6 +14,7 @@ class ToolWindow : public FloatWindow {
 public:
     ToolWindow(Gui* g, const std::string& title, int clientW, int clientH);
     bool isOpen() const override { return open_; }
+    Bounds bounds() const override { return {wx,wy,wx+cw+2*kFrame,wy+ch+kCaption+2*kFrame}; }
     void close() override { open_ = false; dragging = false; endCapture(); }
     void show();                                   // open (centred the first time)
     bool contains(int x, int y) const override;
@@ -22,7 +23,7 @@ public:
     void mouseMove(int x, int y, int mods) override;
     void mouseUp(int x, int y, int button, int mods) override;
     void wheel(int x, int y, float dy, int mods) override;
-    void paint(Image& out) override;
+    void paint(Canvas& out) override;
     int cursorAt(int x, int y) const override;
 
     static constexpr int kCaption = 18, kFrame = 3;
@@ -33,14 +34,14 @@ protected:
     virtual void clientMove(int cx, int cy, int mods) { (void)cx; (void)cy; (void)mods; }
     virtual void clientUp(int cx, int cy, int button, int mods) { (void)cx; (void)cy; (void)button; (void)mods; }
     virtual void clientWheel(int cx, int cy, float dy, int mods) { (void)cx; (void)cy; (void)dy; (void)mods; }
-    virtual void paintClient(Image& client) = 0;
+    virtual void paintClient(Canvas& client) = 0;
     virtual int clientCursor(int cx, int cy) const { (void)cx; (void)cy; return 0; }
     virtual void endCapture() { captureId = -1; }
 
     // helpers in the panel's style
     uint32_t W(uint32_t c) const;                  // window colour (theme part "Windows")
-    void groupBox(Image& o, int x0, int y0, int x1, int y1, const char* title) const;
-    void boldText(Image& o, int x, int y, const char* s, uint32_t c) const;
+    void groupBox(Canvas& o, int x0, int y0, int x1, int y1, const char* title) const;
+    void boldText(Canvas& o, int x, int y, const char* s, uint32_t c) const;
 
     std::string title;
     int cw, ch;
@@ -62,7 +63,7 @@ protected:
     void clientMove(int cx, int cy, int mods) override;
     void clientUp(int cx, int cy, int button, int mods) override;
     void clientWheel(int cx, int cy, float dy, int mods) override;
-    void paintClient(Image& client) override;
+    void paintClient(Canvas& client) override;
     int clientCursor(int cx, int cy) const override;
 
 private:
@@ -93,7 +94,7 @@ protected:
     void clientMove(int cx, int cy, int mods) override;
     void clientUp(int cx, int cy, int button, int mods) override;
     void clientWheel(int cx, int cy, float dy, int mods) override;
-    void paintClient(Image& client) override;
+    void paintClient(Canvas& client) override;
     int clientCursor(int cx, int cy) const override;
     void endCapture() override;
 
@@ -140,7 +141,10 @@ public:
     void mouseDown(int x, int y, int button);      // a click outside closes the menu
     void mouseMove(int x, int y);
     void mouseUp(int x, int y, int button);
-    void paint(Image& out) const;
+    void paint(Canvas& out) const;
+    Bounds bounds() const { return {x,y,x+w,y+h}; }
+    int anchorX() const { return openX; }
+    int anchorY() const { return openY; }
     bool closed() const { return done; }
     // the control that opened the menu (panel coordinates): a click there only closes the menu
     void setOwner(int x0, int y0, int x1, int y1) { ownX0 = x0; ownY0 = y0; ownX1 = x1; ownY1 = y1; }

@@ -95,7 +95,6 @@ Gui::Gui(HostIface* h) : host(h)
                       ? paramGet(def, i) : pi.def;
     }
     for (int i = 0; i < 256; i++) { defVals[i] = vals[i]; ownVal[i] = vals[i]; guardMs[i] = 0; }
-    fb = Image(kWidth, kHeight);
     setBackground("default");
 }
 
@@ -113,6 +112,7 @@ Gui::~Gui()
 
 void Gui::retireDialog()
 {
+    ++dialogGeneration;
     if (dialog) retired.push_back(dialog);
     dialog = nullptr;
     dirty = true;
@@ -784,18 +784,18 @@ int Gui::stepValue(const Ctl& c, int dir) const
     return ctlValue(c) + dir;
 }
 
-void Gui::paintLed(Image& out, const Led& l)
+void Gui::paintLed(Canvas& out, const Led& l)
 {
     // FUN_00427e50
     if (l.kind == 0) blit(out, l.x, l.y, l.img, l.state * 15, 0, l.w, l.h);
     else blit(out, l.x, l.y, l.img, 0, l.state * 9, l.w, l.h);
 }
 
-void Gui::paintMeter(Image& out)
+void Gui::paintMeter(Canvas& out)
 {
     // FUN_00401190
     const int w = meterBmp.w, h = 11;
-    Image t(w, h, 0);
+    Canvas t(w, h, 0);
     blit(t, 0, 0, meterBmp, 0, 0, w, h);
     const int lv = meterLevel;
     int n = lv < 0xe ? lv : 0xd;
@@ -805,7 +805,7 @@ void Gui::paintMeter(Image& out)
     blit(out, meterX, meterY, t, 0, 0, w, h);
 }
 
-void Gui::paintKeyboard(Image& out)
+void Gui::paintKeyboard(Canvas& out)
 {
     // FUN_0041b070 + the note dots of FUN_0041b160
     const int w = 0x17b, h = 0x30;
@@ -825,11 +825,11 @@ void Gui::paintKeyboard(Image& out)
     }
 }
 
-void Gui::paintTabs(Image& out)
+void Gui::paintTabs(Canvas& out)
 {
     // FUN_004123f0 with a single tab (polyphonic mode)
     const int x0 = L, y0 = kbdY + 0x30, W = kWidth - L - 20 + 3, H = 0x12;
-    Image t(W, H, tc(kTpPanels, scheme.button));
+    Canvas t(W, H, tc(kTpPanels, scheme.button));
     const int tabW = 200;
     blit(t, 0, 0, tabBmp, 0, 0, 0xb, 0x12);
     for (int x = 0xb; x < tabW; x += 0xb) blit(t, x, 0, tabBmp, 0, 0x48, 0xb, 0x12);
@@ -843,10 +843,9 @@ void Gui::paintTabs(Image& out)
     blit(out, x0, y0, t, 0, 0, W, H);
 }
 
-void Gui::paintZoom(Image& out)
+void Gui::paintZoom(Canvas& out)
 {
-    // readout: a recessed field with a green LED that lights when the zoom is pixel-exact (every panel
-    // pixel is a whole square of screen pixels), and the zoom in percent
+    // readout: a recessed field with a green LED that lights at whole zoom factors, and the zoom in percent
     const int pct = (int)std::lround(zoomNow * 100.0);
     const bool exact = std::fabs(zoomNow - std::round(zoomNow)) < 1e-6;
     const uint32_t field = tabLed.get(0, 9);                    // the LED bitmap's own background
@@ -907,14 +906,14 @@ void Gui::setZoom(double z, double limit)
     }
 }
 
-const Image& Gui::render()
+const Image& Gui::render(int width, int height, bool animate)
 {
     if (themePending && captured < 0) {   // theme edits: one rebuild per frame
         themePending = false;
         build();
         for (FloatWindow* w : stack) w->rebuild();
     }
-    Image& o = fb;
+    Canvas o(kWidth, kHeight);
     // side strips (BitBlt 20px wide from a 17px bitmap: the extra columns come out black)
     blit(o, 0, 0, stripL, 0, 0, L, 0x1d2);
     blit(o, L + 0x2f3, 0, stripR, 0, 0, 0x14, 0x1d2);
@@ -937,11 +936,23 @@ const Image& Gui::render()
         paintCtl(o, ctls[i], ctlScheme, captured == (int)i);
     }
     paintZoom(o);
-    for (FloatWindow* w : stack) if (w->isOpen()) w->paint(o);
-    if (dialog) dialog->paint(o);
-    if (menu) menu->paint(o);
+    motion.begin(animate,lastX,lastY,tc(kTpWindows,0x000080),tc(kTpWindows,0xffffff),
+                 tc(kTpWindows,0xc0c0c0),tc(kTpWindows,0x404040));
+    for (FloatWindow* w : stack) if (w->isOpen()) {
+        const auto slot = w==additive ? WindowMotion::Additive : w==matrix ? WindowMotion::Matrix :
+                          w==seqWin ? WindowMotion::Sequencer : WindowMotion::ThemePanel;
+        if (motion.window(o,slot,w->bounds())) w->paint(o);
+    }
+    if (dialog && motion.window(o,WindowMotion::Modal,dialog->bounds(),dialogGeneration))
+        dialog->paint(o);
+    if (menu) {
+        const size_t start=o.ops.size();
+        menu->paint(o);
+        motion.popup(o,start,menu->bounds(),menu->anchorX(),menu->anchorY(),menuGeneration);
+    }
+    motion.finish(o);
     dirty = false;
-    return fb;
+    return renderer.draw(o, width, height);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -984,6 +995,9 @@ void Gui::commandButton(int idx)
 
 void Gui::mouseDown(int x, int y, int button, int mods)
 {
+    // A click can interrupt the reverse animation even on bare metal, where
+    // no control would otherwise schedule the final repaint.
+    if (motion.complete()) dirty = true;
     // a press while something still holds the mouse means its release never reached us
     // (focus stolen by the host, button released outside the window): finish that drag first
     if (button == 1 && dragActive()) mouseUp(lastX, lastY, 1, 0);
@@ -1259,6 +1273,7 @@ void Gui::wheel(int x, int y, float dy, int mods)
 
 void Gui::idle(int ms)
 {
+    if (motion.advance(ms)) dirty = true;
     for (Dialog* d : retired) delete d;
     retired.clear();
     settleParams(ms);
@@ -1427,6 +1442,7 @@ void Gui::openMenu(int x, int y, std::vector<MenuItem> items, std::function<void
                    int ownerX0, int ownerY0, int ownerX1, int ownerY1)
 {
     delete menu;
+    ++menuGeneration;
     menu = new PopupMenu(this, x, y, std::move(items), std::move(onPick));
     menu->setOwner(ownerX0, ownerY0, ownerX1, ownerY1);
     dirty = true;
@@ -1437,7 +1453,6 @@ void Gui::openZoomMenu(int x, int y)
     std::vector<MenuItem> items;
     items.push_back(MenuItem::head("Window size"));
     int selected = 0;
-    const bool exact = std::fabs(zoomNow - std::round(zoomNow)) < 1e-6;
     const int shown = std::clamp((int)zoomLimit, 4, 8);
     char buf[96];
     for (int p = 100; p <= shown * 100; p += p < 200 ? 25 : 100) {
@@ -1461,7 +1476,7 @@ void Gui::openZoomMenu(int x, int y)
     filter.checked = smart;
     items.push_back(filter);
     items.push_back(MenuItem::sep());
-    const char* mode = exact ? "pixel-exact" : smart ? "smart" : "nearest";
+    const char* mode = zoomNow==1 ? "pixel-exact" : smart ? "vector" : "nearest";
     if (selected) snprintf(buf, sizeof buf, "Now %d%% (%s)", selected, mode);
     else snprintf(buf, sizeof buf, "Now %.1f%% (%s)", zoomNow * 100, mode);
     MenuItem now; now.text = buf; now.enabled = false; items.push_back(now);

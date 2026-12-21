@@ -89,6 +89,7 @@ void Theme::applyRegion(Image& img, int p, int x0, int y0, int x1, int y1) const
 {
     const bool partId = !(p > kTpAll && p < kTpCount) || part[p].identity();
     if (partId && part[kTpAll].identity()) return;
+    img.geometry.reset();
     x0 = std::max(0, x0); y0 = std::max(0, y0);
     x1 = std::min(img.w, x1); y1 = std::min(img.h, y1);
     // bitmaps hold few distinct colours (and many repeats): memoise per call

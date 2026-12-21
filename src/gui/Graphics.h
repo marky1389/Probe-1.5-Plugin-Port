@@ -1,20 +1,23 @@
-// PROBE GUI - software raster helpers reproducing the original GDI drawing
+// PROBE GUI - import the original artwork and preserve its palette and embossing.
 #pragma once
 #include <cstdint>
+#include <memory>
 #include <vector>
 #include <string>
 
 namespace probe { namespace gui {
 
-// pixels are 0x00RRGGBB
+struct VectorArt;
+// Original colour samples for the artwork compiler and the final presentation surface.
 struct Image {
     int w = 0, h = 0;
     std::vector<uint32_t> px;
+    mutable std::shared_ptr<const VectorArt> geometry;
     Image() = default;
     Image(int ww, int hh, uint32_t fill = 0) : w(ww), h(hh), px((size_t)ww * hh, fill) {}
     bool valid() const { return w > 0 && h > 0; }
     uint32_t get(int x, int y) const { return px[(size_t)y * w + x]; }
-    void set(int x, int y, uint32_t c) { if (x >= 0 && y >= 0 && x < w && y < h) px[(size_t)y * w + x] = c; }
+    void set(int x, int y, uint32_t c) { if (x >= 0 && y >= 0 && x < w && y < h) { geometry.reset(); px[(size_t)y * w + x] = c; } }
 };
 
 // The background exactly as the original holds it in memory (bottom-up 24-bit DIB with row padding),
@@ -51,15 +54,10 @@ void compositeOnBackground(Image& img, const Background& bg, int x, int y, int f
 void smoothImage(Image& img);
 
 void blit(Image& dst, int dx, int dy, const Image& src, int sx, int sy, int w, int h);
-void fillRect(Image& dst, int x0, int y0, int x1, int y1, uint32_t c);          // [x0,x1) x [y0,y1)
-void gdiLine(Image& dst, int x0, int y0, int x1, int y1, uint32_t c);           // MoveTo/LineTo (end excluded)
 
-// tiny proportional bitmap font approximating MS Sans Serif 8pt
+// Shared advances from the original 8pt layout. The vector pen lives in Vector.cpp.
 int textWidth(const char* s);
-void drawText(Image& dst, int x, int y, const char* s, uint32_t c, int clipX0 = 0, int clipX1 = 1 << 30);
-// bold (window captions, menu headers): one pixel wider per letter
 int textWidthBold(const char* s);
-void drawTextBold(Image& dst, int x, int y, const char* s, uint32_t c, int clipX0 = 0, int clipX1 = 1 << 30);
 
 inline uint32_t rgb(int r, int g, int b) { return ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b; }
 inline int cr(uint32_t c) { return (c >> 16) & 0xff; }

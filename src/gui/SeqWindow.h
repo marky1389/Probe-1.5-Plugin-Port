@@ -27,6 +27,7 @@ public:
     void open();
     void close() override;
     bool isOpen() const override { return open_; }
+    Bounds bounds() const override { return {wx,wy,wx+clientW()+2*kFrame,wy+kClientH+kCaption+2*kFrame}; }
     bool contains(int x, int y) const override;
     bool capturing() const override { return drag != kDragNone || dragging || captured >= 0; }
     void mouseDown(int x, int y, int button, int mods) override;
@@ -34,7 +35,7 @@ public:
     void mouseUp(int x, int y, int button, int mods) override;
     void wheel(int x, int y, float dy, int mods) override;
     void idle(int ms) override;
-    void paint(Image& out) override;
+    void paint(Canvas& out) override;
     int cursorAt(int x, int y) const override;
     void mouseLeave() override { hoverName = -1; }
     void rebuild() override;        // background / theme / LED displays changed
@@ -75,10 +76,10 @@ private:
     void selectPattern(int p, bool ctrl);
     std::string trackLabel(int t) const;
 
-    void paintTracks(Image& o);
-    void paintGrid(Image& o);
-    void paintLights(Image& o);
-    void paintEdit(Image& o);
+    void paintTracks(Canvas& o);
+    void paintGrid(Canvas& o);
+    void paintLights(Canvas& o);
+    void paintEdit(Canvas& o);
 
     SeqHostIface* host;
     SeqDoc* doc;

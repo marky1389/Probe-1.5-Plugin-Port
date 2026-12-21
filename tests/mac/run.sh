@@ -54,12 +54,12 @@ grep 'VST2 summary' out/logs/buffers.txt
 if [[ "${SANITIZE:-1}" == 1 ]]; then
     flags=(-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all)
     common=(plugin/{Settings,Params,SeqDoc,DemoSongs}.cpp)
-    for name in grid effects recall matrix; do
+    for name in grid effects recall matrix vector; do
         extra=("$T/$name.cpp")
         case "$name" in
           recall) extra+=(-DDISTRHO_PLUGIN_TARGET_STATIC -DDGL_USE_FILE_BROWSER
                          dpf/distrho/DistrhoPluginMain.cpp plugin/ProbePlugin.cpp "${common[@]}") ;;
-          matrix) extra+=(src/gui/*.cpp src/engine/fftin.cpp "${common[@]}") ;;
+          matrix|vector) extra+=(src/gui/*.cpp src/engine/fftin.cpp "${common[@]}") ;;
         esac
         "${CXX[@]}" "${flags[@]}" "${sources[@]}" "${extra[@]}" -o "out/tools/$name-sanitized"
         "out/tools/$name-sanitized" >"out/logs/$name-sanitized.txt" 2>&1 || {

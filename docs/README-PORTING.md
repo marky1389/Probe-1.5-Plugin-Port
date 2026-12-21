@@ -1,10 +1,10 @@
 # Porting PROBE 1.5 to a plugin — how it was done
 
-*Release: PROBE 1.5 CLv9 (see CHANGELOG.md for the history of the port).*
+*Release: PROBE 1.5 CLv10 (see CHANGELOG.md for the history of the port).*
 
 This document describes how Synoptic's *PROBE – The Virtual Analog Studio* 1.5 (1998, `ptvas-15.exe`) was turned into the VST3 / VST2 / CLAP instrument in this package, for Windows and Linux, and the VST3 / VST2 instrument for macOS (Apple Silicon). It covers what was in the original archive, how the program was analysed, how the port is built, how it was checked against the original, and where it deliberately differs. Section 8 describes the sequencer, arpeggiator clock, VCO panning and DC protection added in CLv5, section 9 the changes of CLv6, section 10 the macOS version (CLv7).
 
-The goal throughout was the same program with the same sound, running inside a DAW. Nothing was redesigned from scratch: the engine is the original code translated function by function, and the panel is drawn from the original bitmaps by the original drawing routines.
+The goal throughout was the same program with the same sound, running inside a DAW. The engine follows the original code function by function. The editor builds vector geometry from the original panel artwork, drawing rules and measurements.
 
 ---
 
@@ -65,7 +65,9 @@ src/engine/   the synthesizer (no plugin or GUI dependencies)
   patch.*         sound structure, PSF and PMF formats
   fftin.*         FFT IN analysis
 src/gui/      the panel (software renderer, independent of any GUI toolkit)
-  Graphics.*      bitmaps, colour mapping, compositing, text
+  Graphics.*      bitmap decoding, colour mapping, compositing, text metrics
+  Vector.*        component geometry, glyphs and scan conversion
+  WindowMotion.*  menu wipes and title-bar transitions
   Controls.*      LCD/LED displays, sliders, buttons, LED matrices
   Gui.*           main panel, keyboard, LEDs, meter, mouse handling
   Dialogs.*       additive (AS) window, PARM and message dialogs, sound lists
@@ -97,9 +99,15 @@ Every control on the panel is a host parameter (135 in total, with the PARM sett
 
 ### Window
 
-The panel is rendered in software at its native 789 × 466 pixels and uploaded as an OpenGL texture. Whole zooms use nearest-neighbour sampling. At 200% every source pixel is a 2 × 2 block. The green LED marks these exact sizes. The mouse mapping uses the same scale in both display modes.
+The editor keeps the 789 × 466 design coordinates for layout, hit testing and clipping. In CLv10, `Canvas` records fills, strokes, glyphs, masks and symbols for each control. After colour mapping, theming and embossing, `VectorArt` traces the original sprites, panel labels, keyboard and display strips into adjacent coloured trapezoids. Matching diagonal edges meet halfway. Fine texture and dot patterns retain the original grid.
 
-At fractional zooms, **Smart pixel scaling** adjusts the texture coordinates so a screen pixel that crosses a source edge blends the adjacent colours in proportion to their coverage. The fragment shader uses a single bilinear texture lookup. Interior pixels keep their original colour. Older drivers without shader support use a doubled texture with linear filtering where it fits, otherwise a linear lookup on the native texture. Turning the option off restores nearest-neighbour sampling. The local `smartpixels` setting defaults to on and stays out of host state.
+At 100% the renderer uses the hinted letter shapes and integer pen rules. Above 100%, **Smart pixel scaling** draws at the backing resolution. Regular and bold text use outlines from Liberation Sans 2.1.5 with the existing advances. The font subset is embedded. To regenerate it, install fontTools and run `python3 tools/mkoutlines.py /path/to/liberation2 > src/gui/OutlineData.h` with the regular and bold TTF files in that directory. See [the font license](FONT-LICENSE.txt).
+
+The scan converter resolves one row at a time using 4 × 4 samples below 300% and 2 × 2 from 300% up. Unchanged rows are reused. OpenGL presents the result at 1:1 up to the texture limit and an 8× cap. Turning the option off draws at native size with nearest-neighbour enlargement. The green LED marks whole zooms. The local `smartpixels` setting defaults to on and stays out of host state.
+
+The idle timer advances the title bars and menu clips over 112 ms on open and 80 ms on close. Hit testing uses the actual destination from the first click. A new click finishes any remaining motion. Native system file pickers stay under OS control.
+
+After the Mac build, run `bash tests/mac/vector.sh` for the windowless interaction tests and 43 native screen comparisons against CLv9. The three changing release labels are masked at the digits. The Mac workflow also compares host OpenGL captures against the expected frames.
 
 The size menu includes 125%, 150% and 175% alongside whole zooms. The grip allows any size. Requests go through the host (VST3 `IPlugFrame::resizeView`, CLAP `request_resize`, VST2 `audioMasterSizeWindow`). The editor restores the saved zoom once it opens and tolerates one pixel of aspect rounding at fractional sizes.
 

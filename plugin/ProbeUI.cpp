@@ -1,11 +1,10 @@
 // PROBE 1.5 plugin - editor: hosts the reproduced PROBE panel (src/gui) in a DPF window
 //
-// The panel is drawn by the software renderer in src/gui (a pixel copy of the original GDI drawing)
-// into a 789x466 frame buffer. Whole zooms always copy the original pixels exactly.
+// Vector artwork uses the original coordinate system. Rasterize directly at the
+// host backing size. OpenGL only presents the result on the editor surface.
 #include "DistrhoUI.hpp"
 #include "DistrhoPluginUtils.hpp"
 #include "OpenGL.hpp"
-#include "PixelFilter.hpp"
 #include "ProbePlugin.hpp"
 #include "FactoryData.h"
 #include "Params.h"
@@ -38,6 +37,9 @@
 
 #ifndef GL_CLAMP_TO_EDGE
 # define GL_CLAMP_TO_EDGE 0x812F
+#endif
+#ifndef GL_UNSIGNED_INT_8_8_8_8_REV
+# define GL_UNSIGNED_INT_8_8_8_8_REV 0x8367
 #endif
 
 START_NAMESPACE_DISTRHO
@@ -787,12 +789,16 @@ protected:
             glGetIntegerv(GL_MAX_TEXTURE_SIZE, &m);
             fMaxTexture = m >= 1024 ? m : 1024;
         }
-        const bool smart = fGui->smartPixels() && s > 1.0 && std::fabs(s - std::round(s)) >= 1e-6;
-        const bool filtered = smart && fPixelFilter.available();
-        // Older fixed-function drivers can approximate the same effect by first
-        // doubling the bitmap, then interpolating. Bound this fallback to 2x.
-        const int k = smart && !filtered && fMaxTexture >= 2048 ? 2 : 1;
-        if (fGui->needsRepaint() || !fTextureValid || k != fTextureScale) upload(fGui->render(), k);
+        // The legacy option still presents a 1x scene with nearest-neighbour
+        // sampling. In vector mode each backing pixel is rendered exactly once.
+        const double limit = std::min(kMaxZoomAny, double(fMaxTexture)/Gui::kWidth);
+        const double z = fGui->smartPixels() ? std::clamp(s,1.0,limit) : 1.0;
+        // An aspect-constrained host may round a dimension twice. Fill the last
+        // column/row in that case without stretching a letterboxed window.
+        const int w = z==s && vw-Gui::kWidth*z<=1 ? vw : (int)std::lround(Gui::kWidth*z);
+        const int h = z==s && vh-Gui::kHeight*z<=1 ? vh : (int)std::lround(Gui::kHeight*z);
+        if (fGui->needsRepaint() || w != fImageW || h != fImageH)
+            upload(fGui->render(w,h,true));
 
         glMatrixMode(GL_PROJECTION);
         glPushMatrix();
@@ -808,14 +814,13 @@ protected:
 
         glEnable(GL_TEXTURE_2D);
         glBindTexture(GL_TEXTURE_2D, fTexture);
-        const GLint filter = smart ? GL_LINEAR : GL_NEAREST;
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
-        if (filtered) fPixelFilter.begin(fTextureW, fTextureH, s);
-        const double dw = Gui::kWidth * s, dh = Gui::kHeight * s;
+        const double dw = z==s ? w : Gui::kWidth*s;
+        const double dh = z==s ? h : Gui::kHeight*s;
         const double u = (double)fImageW / fTextureW, v = (double)fImageH / fTextureH;
         glBegin(GL_QUADS);
         glTexCoord2d(0.0, 0.0); glVertex2d(0.0, 0.0);
@@ -823,7 +828,6 @@ protected:
         glTexCoord2d(u, v);     glVertex2d(dw, dh);
         glTexCoord2d(0.0, v);   glVertex2d(0.0, dh);
         glEnd();
-        if (filtered) fPixelFilter.end();
         glBindTexture(GL_TEXTURE_2D, 0);
         glDisable(GL_TEXTURE_2D);
 
@@ -1398,37 +1402,22 @@ private:
         if (fGui->needsRepaint()) repaint();
     }
 
-    void upload(const probe::gui::Image& img, int k)
+    void upload(const probe::gui::Image& img)
     {
-        const int iw = img.w * k, ih = img.h * k;
-        const int tw = nextPow2(iw + 1), th = nextPow2(ih + 1);
-        const int rw = iw + 1, rh = ih + 1;   // one duplicated column/row so filtering never reads past the edge
-        fPixels.resize((size_t)rw * rh * 4);
-        for (int y = 0; y < rh; y++) {
-            const uint32_t* src = &img.px[(size_t)(std::min(y, ih - 1) / k) * img.w];
-            uint8_t* row = &fPixels[(size_t)y * rw * 4];
-            for (int x = 0; x < rw; x++) {
-                const uint32_t p = src[std::min(x, iw - 1) / k];
-                row[4 * x + 0] = (uint8_t)(p >> 16);
-                row[4 * x + 1] = (uint8_t)(p >> 8);
-                row[4 * x + 2] = (uint8_t)p;
-                row[4 * x + 3] = 255;
-            }
-        }
+        const int tw = nextPow2(img.w), th = nextPow2(img.h);
         if (fTexture == 0) glGenTextures(1, &fTexture);
         glBindTexture(GL_TEXTURE_2D, fTexture);
         if (tw != fTextureW || th != fTextureH) {
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tw, th, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, tw, th, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
             fTextureW = tw;
             fTextureH = th;
         }
+        // Each pixel is 0x00RRGGBB. The RGB destination discards the unused byte.
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, fPixels.data());
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, img.w, img.h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, img.px.data());
         glBindTexture(GL_TEXTURE_2D, 0);
-        fImageW = iw;
-        fImageH = ih;
-        fTextureScale = k;
-        fTextureValid = true;
+        fImageW = img.w;
+        fImageH = img.h;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1714,15 +1703,12 @@ private:
     bool fFirstIdle = true;
 
     // texture
-    probe::gui::PixelFilter fPixelFilter;
     GLuint fTexture = 0;
-    int fTextureW = 0, fTextureH = 0, fImageW = 0, fImageH = 0, fTextureScale = 0, fMaxTexture = 0;
+    int fTextureW = 0, fTextureH = 0, fImageW = 0, fImageH = 0, fMaxTexture = 0;
 #ifdef DISTRHO_OS_MAC
     bool fCtrlClick = false;            // the left button went down with Control: the right click
 #endif
     bool fGlobalPrefs = false;          // the user has saved panel preferences (they win over project state)
-    bool fTextureValid = false;
-    std::vector<uint8_t> fPixels;
 
     // file dialogs
     int fPurpose = kPurposeNone;

@@ -62,6 +62,7 @@ Image mappedBitmap(int id, const ColorMapEntry* map, int n)
 
 Image mapImage(Image img, const ColorMapEntry* map, int n)
 {
+    img.geometry.reset();
     for (auto& p : img.px) {
         for (int k = 0; k < n; k++)
             if (p == map[k].from) { p = map[k].to; break; }
@@ -146,6 +147,7 @@ Scheme computeScheme(const Background& bg)
 // ---------------------------------------------------------------------------------------------
 void compositeOnBackground(Image& img, const Background& bg, int x, int y, int framesX, int framesY, uint32_t& key)
 {
+    img.geometry.reset();
     // FUN_0040f1d0
     const int W = img.w, H = img.h;
     const int fw = W / framesX, fh = H / framesY;
@@ -186,6 +188,7 @@ void compositeOnBackground(Image& img, const Background& bg, int x, int y, int f
 
 void smoothImage(Image& img)
 {
+    img.geometry.reset();
     // FUN_0040f700: (aboveLeft + 12P + belowRight) / 14, bottom-up in place
     const int W = img.w, H = img.h;
     for (int py = H - 2; py >= 1; py--) {
@@ -208,6 +211,7 @@ void smoothImage(Image& img)
 // ---------------------------------------------------------------------------------------------
 void blit(Image& dst, int dx, int dy, const Image& src, int sx, int sy, int w, int h)
 {
+    dst.geometry.reset();
     for (int j = 0; j < h; j++) {
         const int ty = dy + j, fy = sy + j;
         if (ty < 0 || ty >= dst.h) continue;
@@ -221,32 +225,6 @@ void blit(Image& dst, int dx, int dy, const Image& src, int sx, int sy, int w, i
     }
 }
 
-void fillRect(Image& dst, int x0, int y0, int x1, int y1, uint32_t c)
-{
-    if (x0 < 0) x0 = 0;
-    if (y0 < 0) y0 = 0;
-    if (x1 > dst.w) x1 = dst.w;
-    if (y1 > dst.h) y1 = dst.h;
-    for (int y = y0; y < y1; y++)
-        for (int x = x0; x < x1; x++) dst.px[(size_t)y * dst.w + x] = c;
-}
-
-void gdiLine(Image& dst, int x0, int y0, int x1, int y1, uint32_t c)
-{
-    // horizontal / vertical / general Bresenham, last pixel excluded like LineTo
-    int dx = x1 - x0 < 0 ? x0 - x1 : x1 - x0, sx = x0 < x1 ? 1 : -1;
-    int dy = y1 - y0 < 0 ? y0 - y1 : y1 - y0, sy = y0 < y1 ? 1 : -1;
-    int err = (dx > dy ? dx : -dy) / 2;
-    int x = x0, y = y0;
-    while (!(x == x1 && y == y1)) {
-        dst.set(x, y, c);
-        const int e2 = err;
-        if (e2 > -dx) { err -= dy; x += sx; }
-        if (e2 < dy) { err += dx; y += sy; }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
 static const FontGlyph* glyphFor(unsigned code)
 {
     for (int i = 0; i < kFontGlyphCount; i++)
@@ -261,49 +239,11 @@ int textWidth(const char* s)
     return w;
 }
 
-void drawText(Image& dst, int x, int y, const char* s, uint32_t c, int clipX0, int clipX1)
-{
-    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
-        const FontGlyph* g = glyphFor(*p);
-        for (int r = 0; r < kFontHeight; r++) {
-            const uint16_t bits = g->rows[r];
-            if (!bits) continue;
-            for (int b = 0; b < 16; b++)
-                if (bits & (1u << b)) {
-                    const int px = x + b;
-                    if (px >= clipX0 && px < clipX1) dst.set(px, y + r, c);
-                }
-        }
-        x += g->advance;
-    }
-}
-
 int textWidthBold(const char* s)
 {
     int w = 0;
     for (const unsigned char* p = (const unsigned char*)s; *p; p++) w += glyphFor(*p)->advance + 1;
     return w;
-}
-
-void drawTextBold(Image& dst, int x, int y, const char* s, uint32_t c, int clipX0, int clipX1)
-{
-    // synthetic bold like GDI's: every glyph is drawn twice, one pixel apart, and advances one pixel
-    // more, so neighbouring letters keep their gap (drawing the whole string twice merged them)
-    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
-        const FontGlyph* g = glyphFor(*p);
-        for (int r = 0; r < kFontHeight; r++) {
-            const uint16_t bits = g->rows[r];
-            if (!bits) continue;
-            for (int b = 0; b < 16; b++)
-                if (bits & (1u << b)) {
-                    for (int k = 0; k < 2; k++) {
-                        const int px = x + b + k;
-                        if (px >= clipX0 && px < clipX1) dst.set(px, y + r, c);
-                    }
-                }
-        }
-        x += g->advance + 1;
-    }
 }
 
 }} // namespace probe::gui

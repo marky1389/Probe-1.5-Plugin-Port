@@ -26,6 +26,8 @@ FILES_UI = \
 	../src/gui/Controls.cpp \
 	../src/gui/Dialogs.cpp \
 	../src/gui/Graphics.cpp \
+	../src/gui/Vector.cpp \
+	../src/gui/WindowMotion.cpp \
 	../src/gui/AssetsData.cpp \
 	../src/gui/Theme.cpp \
 	../src/gui/ToolWindows.cpp \

@@ -203,9 +203,9 @@ void ctlKnobRect(const Ctl& c, int& kx, int& ky, int& kw, int& kh)
     }
 }
 
-void paintCtl(Image& out, const Ctl& c, const Scheme& s, bool pressed)
+void paintCtl(Canvas& out, const Ctl& c, const Scheme& s, bool pressed)
 {
-    Image t(c.w, c.h, 0);
+    Canvas t(c.w, c.h, 0);
     switch (c.type) {
     case kCtlLcd: {
         blit(t, 0, 0, c.C, 0, 0, c.w, c.h);

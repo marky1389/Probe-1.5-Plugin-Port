@@ -1,4 +1,4 @@
-PROBE 1.5 CLv9 for Mac (1.5.9)
+PROBE 1.5 CLv10 for Mac (1.5.10)
 ==============================
 For Macs with Apple Silicon (M1 or newer), macOS 11 Big Sur or newer.
 
@@ -8,7 +8,8 @@ For Macs with Apple Silicon (M1 or newer), macOS 11 Big Sur or newer.
 Logic Pro and GarageBand load only Audio Units, so they do not list PROBE.
 
 Click the percentage in the lower right to choose a size or switch Smart pixel scaling
-on or off. It starts on for fractional sizes. Whole sizes always keep the original pixels.
+on or off. It starts on. Try 150 % to see the vector controls and lettering. At 100 %
+you get the original pixel grid. Turn the option off for square pixels at any size.
 
 Close your DAW before updating. Keep the older bundle with your project backups.
 With Original output clip disabled, PROBE still caps over-range samples at full scale.

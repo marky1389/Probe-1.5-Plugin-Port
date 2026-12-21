@@ -1,8 +1,15 @@
 # PROBE 1.5 — plugin port changelog
 
-Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as version 1.5.*n* (CLv9 = 1.5.9). The two builds delivered in the first session are listed together as CLv1, because the second one finished the first.
+Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as version 1.5.*n* (CLv10 = 1.5.10). The two builds delivered in the first session are listed together as CLv1, because the second one finished the first.
 
 ---
+
+## PROBE 1.5 CLv10 — Vector editor
+
+- **Scaling.** Smart pixel scaling now draws at the window resolution above 100%. Controls, sprites and displays use shapes traced from the original artwork. Menu and dialog text uses font outlines at larger sizes. The 100% panel retains the original pixel grid. Turn Smart pixel scaling off in the size menu for nearest-neighbour enlargement, including the old 200% look.
+- **Window motion.** Menus unfold from the invoking edge. Tool windows and dialogs use a moving Windows 95-style title bar. Clicks take effect immediately, even during a transition.
+- **Compatibility.** The saved zoom, local scaling preference, control positions and hit areas carry over. No changes to synthesis, automation, project state, song data or playback.
+- **Tests.** Added native-size image comparisons, offscreen opening and closing tests, rapid input and clipping checks, and host framebuffer comparisons at fractional and whole zooms.
 
 ## PROBE 1.5 CLv9 — Smart pixel scaling
 

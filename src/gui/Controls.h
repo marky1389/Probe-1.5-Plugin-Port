@@ -1,6 +1,6 @@
 // PROBE GUI - the LLDCtrl control class (FUN_0040fd10 and its paint routines)
 #pragma once
-#include "Graphics.h"
+#include "Vector.h"
 
 namespace probe { namespace gui {
 
@@ -63,6 +63,6 @@ int ctlSliderPixel(const Ctl& c, int value);
 int ctlSliderValue(const Ctl& c, int pixel);
 // paint routines (FUN_004129b0, FUN_004121a0, FUN_00411530, FUN_00411e70, FUN_00411a40, FUN_00411f70,
 // FUN_00411c50, FUN_00411f10); `pressed` = the control holds the mouse capture
-void paintCtl(Image& out, const Ctl& c, const Scheme& s, bool pressed);
+void paintCtl(Canvas& out, const Ctl& c, const Scheme& s, bool pressed);
 
 }} // namespace probe::gui
