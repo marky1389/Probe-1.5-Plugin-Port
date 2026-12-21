@@ -135,34 +135,39 @@ endgroup
 
 # ---------------------------------------------------------------------------------------------------
 group "clap-validator"
-if [ ! -x "$TOOLS/clap-validator" ]; then
-    # the newest release that has a macOS build
-    for tag in $(gh release list --repo free-audio/clap-validator --limit 10 --json tagName --jq '.[].tagName' 2>>"$LOGS/clap_validator_download.txt"); do
-        echo "== $tag" >> "$LOGS/clap_validator_download.txt"
-        gh release view "$tag" --repo free-audio/clap-validator --json assets --jq '.assets[].name' >> "$LOGS/clap_validator_download.txt" 2>&1
-        rm -rf "$TOOLS/cv"; mkdir -p "$TOOLS/cv"
-        for pat in "*mac*" "*darwin*" "*apple*"; do
-            gh release download "$tag" --repo free-audio/clap-validator --pattern "$pat" --dir "$TOOLS/cv" >>"$LOGS/clap_validator_download.txt" 2>&1 && break
-        done
-        (cd "$TOOLS/cv" && for f in *; do case "$f" in *.tar.gz|*.tgz) tar xzf "$f";; *.zip) unzip -oq "$f";; esac; done) 2>/dev/null
-        # Some releases wrap the tarball in a zip.
-        (cd "$TOOLS/cv" && for f in *.tar.gz *.tgz; do [ ! -f "$f" ] || tar xzf "$f"; done) 2>/dev/null
-        f=$(find "$TOOLS/cv" -name clap-validator -type f 2>/dev/null | head -1)
-        if [ -n "$f" ]; then cp "$f" "$TOOLS/clap-validator"; chmod +x "$TOOLS/clap-validator"; break; fi
-    done
+# The macOS release contains separate arm64, Intel and universal archives with
+# the same executable name. Pin the tested arm64 binary and check cached copies too.
+cv_asset=clap-validator-0.4.1-127-g152b982-macos-15-aarch64.zip
+cv_zip_sha=719a0248ea431718bb7c92c8a0b9a78afa0bb23d692cf452e80973fe8b89282d
+cv_exe_sha=39d19636050bf3cb55362426d335e3b660ae3589503e17004bd5e9b44db652ec
+check_clap_validator() {
+    [ -x "$1" ] && lipo -verify_arch arm64 "$1" &&
+        printf '%s  %s\n' "$cv_exe_sha" "$1" | shasum -a 256 -c -
+}
+install_clap_validator() (
+    set -e
+    local work
+    work="$(mktemp -d "$TOOLS/cv.XXXXXXXX")"
+    cd "$work"
+    curl --fail --silent --show-error --location --retry 3 \
+        "https://github.com/free-audio/clap-validator/releases/download/0.4.1/$cv_asset" -o "$cv_asset"
+    printf '%s  %s\n' "$cv_zip_sha" "$cv_asset" | shasum -a 256 -c -
+    unzip -oq "$cv_asset"
+    tar -xzf *-aarch64.tar.gz
+    chmod +x clap-validator
+    check_clap_validator "$work/clap-validator"
+    mv -f clap-validator "$TOOLS/clap-validator"
+)
+if ! check_clap_validator "$TOOLS/clap-validator" >"$LOGS/clap_validator_download.txt" 2>&1; then
+    install_clap_validator >>"$LOGS/clap_validator_download.txt" 2>&1
 fi
-if [ ! -x "$TOOLS/clap-validator" ] && command -v cargo >/dev/null 2>&1; then
-    echo "== cargo install" >> "$LOGS/clap_validator_download.txt"
-    cargo install --git https://github.com/free-audio/clap-validator --locked --root "$TOOLS/cargo" >>"$LOGS/clap_validator_download.txt" 2>&1 \
-        && cp "$TOOLS/cargo/bin/clap-validator" "$TOOLS/clap-validator"
-fi
-if [ -x "$TOOLS/clap-validator" ]; then
+if check_clap_validator "$TOOLS/clap-validator" >>"$LOGS/clap_validator_download.txt" 2>&1; then
     "$TOOLS/clap-validator" validate --in-process bin/PROBE.clap > "$LOGS/clap_validator.txt" 2>&1; rc=$?
     tail -15 "$LOGS/clap_validator.txt"
     [ $rc -eq 0 ] && grep -Eq "^[1-9][0-9]* tests run" "$LOGS/clap_validator.txt" && note "clap-validator" PASS "$(grep -E '^[0-9]+ tests run' "$LOGS/clap_validator.txt" | tail -1)" \
                   || note "clap-validator" FAIL "exit $rc, see logs/clap_validator.txt"
 else
-    note "clap-validator" FAIL "could not be downloaded"
+    note "clap-validator" FAIL "missing or invalid arm64 validator, see logs/clap_validator_download.txt"
 fi
 endgroup
 
