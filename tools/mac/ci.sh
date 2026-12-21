@@ -141,7 +141,8 @@ cv_asset=clap-validator-0.4.1-127-g152b982-macos-15-aarch64.zip
 cv_zip_sha=719a0248ea431718bb7c92c8a0b9a78afa0bb23d692cf452e80973fe8b89282d
 cv_exe_sha=39d19636050bf3cb55362426d335e3b660ae3589503e17004bd5e9b44db652ec
 check_clap_validator() {
-    [ -x "$1" ] && lipo -verify_arch arm64 "$1" &&
+    # Xcode 16 treats every argument after -verify_arch as an architecture.
+    [ -x "$1" ] && lipo "$1" -verify_arch arm64 &&
         printf '%s  %s\n' "$cv_exe_sha" "$1" | shasum -a 256 -c -
 }
 install_clap_validator() (
@@ -167,6 +168,7 @@ if check_clap_validator "$TOOLS/clap-validator" >>"$LOGS/clap_validator_download
     [ $rc -eq 0 ] && grep -Eq "^[1-9][0-9]* tests run" "$LOGS/clap_validator.txt" && note "clap-validator" PASS "$(grep -E '^[0-9]+ tests run' "$LOGS/clap_validator.txt" | tail -1)" \
                   || note "clap-validator" FAIL "exit $rc, see logs/clap_validator.txt"
 else
+    cat "$LOGS/clap_validator_download.txt"
     note "clap-validator" FAIL "missing or invalid arm64 validator, see logs/clap_validator_download.txt"
 fi
 endgroup
