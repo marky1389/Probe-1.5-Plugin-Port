@@ -1,0 +1,51 @@
+789x466 size menu open and close OK
+789x466 context open and close OK
+789x466 settings open and close OK
+789x466 about open and close OK
+789x466 message open and close OK
+789x466 list open and close OK
+789x466 additive open and close OK
+789x466 theme open and close OK
+789x466 matrix open and close OK
+789x466 sequencer open and close OK
+986x582 size menu open and close OK
+986x582 context open and close OK
+986x582 settings open and close OK
+986x582 about open and close OK
+986x582 message open and close OK
+986x582 list open and close OK
+986x582 additive open and close OK
+986x582 theme open and close OK
+986x582 matrix open and close OK
+986x582 sequencer open and close OK
+1184x699 size menu open and close OK
+1184x699 context open and close OK
+1184x699 settings open and close OK
+1184x699 about open and close OK
+1184x699 message open and close OK
+1184x699 list open and close OK
+1184x699 additive open and close OK
+1184x699 theme open and close OK
+1184x699 matrix open and close OK
+1184x699 sequencer open and close OK
+1381x816 size menu open and close OK
+1381x816 context open and close OK
+1381x816 settings open and close OK
+1381x816 about open and close OK
+1381x816 message open and close OK
+1381x816 list open and close OK
+1381x816 additive open and close OK
+1381x816 theme open and close OK
+1381x816 matrix open and close OK
+1381x816 sequencer open and close OK
+1578x932 size menu open and close OK
+1578x932 context open and close OK
+1578x932 settings open and close OK
+1578x932 about open and close OK
+1578x932 message open and close OK
+1578x932 list open and close OK
+1578x932 additive open and close OK
+1578x932 theme open and close OK
+1578x932 matrix open and close OK
+1578x932 sequencer open and close OK
+All transition, clipping, replacement and rapid-input checks passed.

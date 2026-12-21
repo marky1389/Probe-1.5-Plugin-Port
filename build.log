@@ -1,0 +1,74 @@
+Compiling Params.cpp
+Compiling ProbePlugin.cpp
+Compiling Settings.cpp
+Compiling SeqDoc.cpp
+Compiling FactoryData.cpp
+Compiling DemoSongs.cpp
+Compiling ../src/engine/synth.cpp
+Compiling ../src/engine/seqplay.cpp
+Compiling ../src/engine/sequence.cpp
+Compiling ../src/engine/SampleKit.cpp
+Compiling ../src/engine/dsp.cpp
+Compiling ../src/engine/tables.cpp
+Compiling ../src/engine/patch.cpp
+Compiling ../src/engine/OrigTables44.cpp
+Compiling ProbeUI.cpp
+Compiling ../src/gui/Gui.cpp
+Compiling ../src/gui/Controls.cpp
+Compiling ../src/gui/Dialogs.cpp
+Compiling ../src/gui/Graphics.cpp
+Compiling ../src/gui/Vector.cpp
+Compiling ../src/gui/WindowMotion.cpp
+Compiling ../src/gui/AssetsData.cpp
+Compiling ../src/gui/Theme.cpp
+Compiling ../src/gui/ToolWindows.cpp
+Compiling ../src/gui/SeqWindow.cpp
+Compiling ../src/engine/fftin.cpp
+Compiling DistrhoUI_macOS.mm (PROBE)
+Compiling DistrhoPluginMain.cpp (VST3)
+Compiling DistrhoUIMain.cpp (VST3)
+/Applications/Xcode_16.4.app/Contents/Developer/usr/bin/make -C ../dpf/dgl opengl
+Compiling src/Application.cpp
+Compiling src/ApplicationPrivateData.cpp
+Compiling src/Color.cpp
+Compiling src/EventHandlers.cpp
+Compiling src/Geometry.cpp
+Compiling src/ImageBase.cpp
+Compiling src/ImageBaseWidgets.cpp
+Compiling DistrhoPluginMain.cpp (CLAP)
+Compiling DistrhoUIMain.cpp (CLAP)
+Compiling src/Layout.cpp
+Compiling src/Resources.cpp
+Compiling src/SubWidget.cpp
+Compiling DistrhoPluginMain.cpp (VST2)
+Compiling src/SubWidgetPrivateData.cpp
+Compiling src/TopLevelWidget.cpp
+Compiling DistrhoUIMain.cpp (VST2)
+Compiling src/TopLevelWidgetPrivateData.cpp
+Compiling src/Widget.cpp
+Compiling src/WidgetPrivateData.cpp
+Compiling src/Window.cpp
+Compiling src/WindowPrivateData.cpp
+Compiling src/OpenGL.cpp (OpenGL variant)
+Compiling src/OpenGL2.cpp (OpenGL variant)
+Compiling src/NanoVG.cpp (OpenGL variant)
+Compiling src/pugl.mm (OpenGL variant)
+Creating libdgl-opengl.a
+Creating VST3 plugin for PROBE
+Creating CLAP plugin for PROBE
+Creating VST2 plugin for PROBE
+bin/PROBE.vst3: replacing existing signature
+bin/PROBE.vst3: valid on disk
+bin/PROBE.vst3: satisfies its Designated Requirement
+bin/PROBE.vst: replacing existing signature
+bin/PROBE.vst: valid on disk
+bin/PROBE.vst: satisfies its Designated Requirement
+bin/PROBE.clap: replacing existing signature
+bin/PROBE.clap: valid on disk
+bin/PROBE.clap: satisfies its Designated Requirement
+total 0
+drwxr-xr-x   5 runner  staff  160 Dec 21 20:16 .
+drwxr-xr-x  16 runner  staff  512 Dec 21 20:16 ..
+drwxr-xr-x   3 runner  staff   96 Dec 21 20:16 PROBE.clap
+drwxr-xr-x   3 runner  staff   96 Dec 21 20:16 PROBE.vst
+drwxr-xr-x   3 runner  staff   96 Dec 21 20:16 PROBE.vst3

@@ -1,0 +1,25 @@
+Original: doc=P4 / STEP5, engine=P4 / STEP5, armed=1 playing=1, peak=0.28191391
+Saved arming=1, after immediate resave arming=1
+Recalled: doc=P4 / STEP5, engine=P4 / STEP5, armed=1 playing=1, peak=0.28191391
+Pattern recall: doc=P1 / STEP5, engine=P1 / STEP5, armed=0 playing=0, peak=0.00000000
+Pattern recall: doc=P1 / STEP5, engine=P1 / STEP5, armed=1 playing=1, peak=0.28191391
+Pattern recall: doc=P4 / STEP5, engine=P4 / STEP5, armed=0 playing=0, peak=0.00000000
+Pattern recall: doc=P4 / STEP5, engine=P4 / STEP5, armed=1 playing=1, peak=0.28191391
+Pattern recall: doc=P16 / STEP5, engine=P16 / STEP5, armed=0 playing=0, peak=0.00000000
+Pattern recall: doc=P16 / STEP5, engine=P16 / STEP5, armed=1 playing=1, peak=0.28191391
+17-track clip on: doc=P1 / STEP1, engine=P1 / STEP1, armed=1 playing=1, peak=0.99000001
+17-track clip off: doc=P1 / STEP1, engine=P1 / STEP1, armed=1 playing=1, peak=1.00000000
+After invalid state: empty=0
+harmonic=1.000, After edit: doc=P1 / STEP1, engine=P1 / STEP1, armed=0 playing=0, peak=0.25336459
+harmonic=1.000, Clean recall: doc=P1 / STEP1, engine=P1 / STEP1, armed=0 playing=0, peak=0.25336459
+Equal PSF=1
+Factory PSF load-save-load checks 0 failures from 72
+Factory PMF load-save-load checks 0 failures from 3
+WAV decode, lookup and finite checks 0 failures from 85
+Demo PSQ load-save-load 0 failures from 13, unresolved instruments 0
+Probe custom sample matching: /Samples/My own/Snare Drum 1.wav matches builtin index 56
+WAV absent: restore returned 1, error='' track name 'out/links.ULZM6o/Hand Clap.wav', external path 'out/links.ULZM6o/Hand Clap.wav' decoded=0
+WAV back: original state decoded=1, resaved state decoded=1
+factory mismatch bell 2: 77 0→1
+factory mismatch Echo: 77 0→1
+Factory plugin vs PSF 2 differ, 0 out-of-range parameters

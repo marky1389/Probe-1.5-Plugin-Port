@@ -1,0 +1,25 @@
+bundle PROBE.vst3: PASS - arm64, signed, Info.plist valid
+bundle PROBE.vst: PASS - arm64, signed, Info.plist valid
+bundle PROBE.clap: PASS - arm64, signed, Info.plist valid
+no FMA in engine code: PASS
+VST2 render = CLAP render (48000 Hz): PASS - identical (1048576 samples, peak 0.7406, sha256 cdc27a544651b9fa)
+VST2 render = CLAP render (44100 Hz): PASS - identical (965632 samples, peak 0.7370, sha256 dfe9de22613c7f79)
+vst2_48000.wav = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+vst2_44100.wav = Linux x86-64 build: PASS - bit-identical
+regress_0.raw = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+regress_1.raw = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+regress_2.raw = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+VST2 state saved and restored: PASS - 5552 bytes, identical after the round trip
+editor in a VST2 host window: PASS - opened at 789 x 466, closed cleanly
+PARM opens the Parameters dialog: PASS - 96.82 % of the window changed
+Control-click on the panel opens its menu: PASS - 4.79 % changed
+About PROBE... shows the splash screen: PASS - 96.43 % changed
+the panel is back after About closes: PASS - 0.00 % differs
+editor draws the panel (OpenGL read-back): PASS - 94.2 % of the frame drawn; [gl] Apple Inc. | Apple Software Renderer | 2.1 APPLE-21.1.1 | viewport 789 x 466, window 789 x 466, scale 1.00
+Vector editor and window transitions: PASS - native reference screens and five zoom levels
+Smart pixel scaling and zoom recall: PASS - 100%, 125%, 149.8%, 150%, 175%, 200%
+clap-validator: PASS - 44 tests run, [1;32m34[0m passed, [1;31m0[0m failed, [1;33m0[0m warnings, [1m10[0m skipped
+pluginval PROBE.vst3 (strictness 10, with editor, 3 rounds): PASS
+VST3 validator -e: PASS - Result: 537 tests passed, 0 tests failed
+Mac audio references, recall, MIDI, automation, effects, matrix and sanitizers: PASS
+installer: PASS - PROBE.vst3 and PROBE.vst in /Library/Audio/Plug-Ins, signatures valid

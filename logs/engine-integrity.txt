@@ -1,0 +1,16 @@
+src/engine/OrigTables44.cpp: OK
+src/engine/OrigTables44.h: OK
+src/engine/SampleKit.cpp: OK
+src/engine/dsp.cpp: OK
+src/engine/dsp.h: OK
+src/engine/fftin.cpp: OK
+src/engine/fftin.h: OK
+src/engine/patch.cpp: OK
+src/engine/patch.h: OK
+src/engine/seqplay.cpp: OK
+src/engine/sequence.cpp: OK
+src/engine/sequence.h: OK
+src/engine/synth.cpp: OK
+src/engine/synth.h: OK
+src/engine/tables.cpp: OK
+src/engine/tables.h: OK

@@ -1,0 +1,23 @@
+vst2 0 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+vst2 511 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+vst2 512 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+vst2 1000 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+vst2 recall P4 4608 frames, peak 0.28191391, sha256 f129c3cf62cf8772a274619b9576547143611103611bf709a24525922da8ce88
+vst2 recall P1 control 4608 frames, peak 0.28191391, sha256 f129c3cf62cf8772a274619b9576547143611103611bf709a24525922da8ce88
+vst2 fresh instance patch restore, bytes 5552 identical True
+clap 0 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+clap 511 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+clap 512 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+clap 1000 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+clap recall P4 4608 frames, peak 0.28191391, sha256 f129c3cf62cf8772a274619b9576547143611103611bf709a24525922da8ce88
+clap recall P1 control 4608 frames, peak 0.28191391, sha256 f129c3cf62cf8772a274619b9576547143611103611bf709a24525922da8ce88
+clap fresh instance patch restore, bytes 5657 identical True
+CLAP reset without host restart, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+72-program sweep 44100 block 127 1271016 frames, peak 0.99000001, sha256 ebdb31cb0b7267838ffd92ad67082cf5c01d9c90bd76ed76f32a59db938c9d26 VST2=CLAP True
+72-program sweep 48000 block 127 1380744 frames, peak 0.94940001, sha256 526a17987590b11afeceaf1be363f5dcd66576d29a8cf00bea861ac029842dae VST2=CLAP True
+72-program sweep 96000 block 127 2743200 frames, peak 0.86899322, sha256 0f5ee8f4229d96b9622b5a1fbdfd5adeb18a16af71ae221ba56c2402920dd196 VST2=CLAP True
+72-program sweep 192000 block 127 5477256 frames, peak 0.88120228, sha256 5ddc85e5e4b3887906f21d2adf44b3da77ec72c438473333540bc105e3909289 VST2=CLAP True
+Fixed MIDI timeline 44100 65536 frames, peak 0.34418452, sha256 363443f34382c53cd0da6d9adec193964c9e8227ccf428439d99e43a2f643bfc differences relative to VST2/256: [('vst2', 32), ('vst2', 64), ('vst2', 128), ('vst2', 512), ('vst2', 1024), ('vst2', 2048), ('vst2', 4096), ('clap', 32), ('clap', 64), ('clap', 128), ('clap', 512), ('clap', 1024), ('clap', 2048), ('clap', 4096)]
+Fixed MIDI timeline 48000 65536 frames, peak 0.32942042, sha256 87e2390bf8e4c885787172b3c6ebc677c7ddd5f38195ddfd2f790fd3435f0c37 differences relative to VST2/256: [('vst2', 32), ('vst2', 64), ('vst2', 128), ('vst2', 512), ('vst2', 1024), ('vst2', 2048), ('vst2', 4096), ('clap', 32), ('clap', 64), ('clap', 128), ('clap', 512), ('clap', 1024), ('clap', 2048), ('clap', 4096)]
+Fixed MIDI timeline 96000 65536 frames, peak 0.31511021, sha256 cb068e634e3cb7aca8368c2bb1f541c784ff15d3753a888fc981be10b2724d2b differences relative to VST2/256: [('vst2', 32), ('vst2', 64), ('vst2', 128), ('vst2', 512), ('vst2', 1024), ('vst2', 2048), ('vst2', 4096), ('clap', 32), ('clap', 64), ('clap', 128), ('clap', 512), ('clap', 1024), ('clap', 2048), ('clap', 4096)]
+Fixed MIDI timeline 192000 65536 frames, peak 0.26492721, sha256 5585b4107d3e6b33ed89d5610005fa4a99a83d57efd1f957e70ec64fc48f4b41 differences relative to VST2/256: [('vst2', 32), ('vst2', 64), ('vst2', 128), ('vst2', 512), ('vst2', 1024), ('vst2', 2048), ('vst2', 4096), ('clap', 32), ('clap', 64), ('clap', 128), ('clap', 512), ('clap', 1024), ('clap', 2048), ('clap', 4096)]

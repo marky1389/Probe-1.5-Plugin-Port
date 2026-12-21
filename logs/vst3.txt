@@ -1,0 +1,80 @@
+Testing PROBE 1.5, Audio Module Class
+VST3 60 delay_type           [0,4] 5 round trips, 0 errors, unit ''
+VST3 61 delay_time           [1,999] 999 round trips, 0 errors, unit ''
+VST3 62 delay_level          [0,100] 101 round trips, 0 errors, unit '%'
+VST3 63 delay_mod_level      [0,100] 101 round trips, 0 errors, unit '%'
+VST3 64 delay_mod_freq       [1,999] 999 round trips, 0 errors, unit 'bpm'
+VST3 65 reverb_on            [0,1] 2 round trips, 0 errors, unit ''
+VST3 66 reverb_time          [1,500] 500 round trips, 0 errors, unit 'ms'
+VST3 67 reverb_level         [0,100] 101 round trips, 0 errors, unit '%'
+VST3 68 dist_type            [0,2] 3 round trips, 0 errors, unit ''
+VST3 69 dist_pos             [-20,20] 41 round trips, 0 errors, unit ''
+VST3 70 dist_neg             [-20,20] 41 round trips, 0 errors, unit ''
+VST3 FX total 2893 integer automation/text/state checks, 0 errors (two instances, 127-byte writes, 113-byte reads)
+30 VST3 effect combinations with stacked notes and maximum feedback passed
+VST3 type=2 Time=250 activation segment=1 first wet difference minus dry onset=53000 frames (1104.166667 ms)
+VST3 type=2 Time=250 activation segment=32 first wet difference minus dry onset=11625 frames (242.187500 ms)
+VST3 type=2 Time=250 activation segment=64 first wet difference minus dry onset=11812 frames (246.083333 ms)
+VST3 type=2 Time=250 activation segment=127 first wet difference minus dry onset=11905 frames (248.020833 ms)
+VST3 type=2 Time=250 activation segment=128 first wet difference minus dry onset=11906 frames (248.041667 ms)
+VST3 type=2 Time=250 activation segment=256 first wet difference minus dry onset=11953 frames (249.020833 ms)
+VST3 type=2 Time=250 activation segment=512 first wet difference minus dry onset=11976 frames (249.500000 ms)
+VST3 type=4 Time=250 activation segment=1 first wet difference minus dry onset=53000 frames (1104.166667 ms)
+VST3 type=4 Time=250 activation segment=32 first wet difference minus dry onset=1162 frames (24.208333 ms)
+VST3 type=4 Time=250 activation segment=64 first wet difference minus dry onset=1181 frames (24.604167 ms)
+VST3 type=4 Time=250 activation segment=127 first wet difference minus dry onset=1190 frames (24.791667 ms)
+VST3 type=4 Time=250 activation segment=128 first wet difference minus dry onset=1190 frames (24.791667 ms)
+VST3 type=4 Time=250 activation segment=256 first wet difference minus dry onset=1195 frames (24.895833 ms)
+VST3 type=4 Time=250 activation segment=512 first wet difference minus dry onset=1197 frames (24.937500 ms)
+VST3 type 1, TIME=250, 256-frame host, note offset 0 on enable: dry onset 1, first difference 11954, lag 11953 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 1 on enable: dry onset 2, first difference 53002, lag 53000 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 2 on enable: dry onset 3, first difference 6003, lag 6000 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 4 on enable: dry onset 5, first difference 9005, lag 9000 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 16 on enable: dry onset 17, first difference 11267, lag 11250 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 64 on enable: dry onset 65, first difference 11877, lag 11812 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 128 on enable: dry onset 129, first difference 12035, lag 11906 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 255 on enable: dry onset 256, first difference 12208, lag 11952 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 0 on enable: dry onset 1, first difference 11954, lag 11953 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 1 on enable: dry onset 2, first difference 53002, lag 53000 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 2 on enable: dry onset 3, first difference 6003, lag 6000 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 4 on enable: dry onset 5, first difference 9005, lag 9000 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 16 on enable: dry onset 17, first difference 11267, lag 11250 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 64 on enable: dry onset 65, first difference 11877, lag 11812 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 128 on enable: dry onset 129, first difference 12035, lag 11906 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 255 on enable: dry onset 256, first difference 12208, lag 11952 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 0 on enable: dry onset 1, first difference 1196, lag 1195 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 1 on enable: dry onset 2, first difference 53002, lag 53000 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 2 on enable: dry onset 3, first difference 603, lag 600 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 4 on enable: dry onset 5, first difference 905, lag 900 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 16 on enable: dry onset 17, first difference 1142, lag 1125 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 64 on enable: dry onset 65, first difference 1246, lag 1181 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 128 on enable: dry onset 129, first difference 1319, lag 1190 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 255 on enable: dry onset 256, first difference 1451, lag 1195 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 0 on enable: dry onset 1, first difference 1196, lag 1195 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 1 on enable: dry onset 2, first difference 53002, lag 53000 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 2 on enable: dry onset 3, first difference 603, lag 600 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 4 on enable: dry onset 5, first difference 905, lag 900 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 16 on enable: dry onset 17, first difference 1142, lag 1125 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 64 on enable: dry onset 65, first difference 1246, lag 1181 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 128 on enable: dry onset 129, first difference 1319, lag 1190 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 255 on enable: dry onset 256, first difference 1451, lag 1195 samples
+Listen at 0 s, note offset 0, lag 11953 samples (249.020833 ms)
+Listen at 2 s, note offset 1, lag 53000 samples (1104.166667 ms)
+Listen at 4 s, note offset 2, lag 6000 samples (125.000000 ms)
+VST3 distortion enable requested frame=0 first changed frame=0
+VST3 distortion enable requested frame=64 first changed frame=256
+VST3 distortion enable requested frame=128 first changed frame=256
+VST3 distortion enable requested frame=255 first changed frame=256
+Bend 0.0000 positive-going zero crossings over 2s = 467, peak 0.19695939, identical to full down = yes
+Bend 0.5000 positive-going zero crossings over 2s = 523, peak 0.19682944, identical to full down = no
+Bend 0.9999 positive-going zero crossings over 2s = 587, peak 0.19672918, identical to full down = no
+Bend 1.0000 positive-going zero crossings over 2s = 587, peak 0.19672832, identical to full down = no
+Pressure events before note-off 0, final 500ms peak 0.00000000
+Pressure events before note-off 511, final 500ms peak 0.00000000
+Pressure events before note-off 512, final 500ms peak 0.00000000
+Pressure events before note-off 765, final 500ms peak 0.00000000
+Mute via 0-frame block, peak 0.00000000
+Mute via 256-frame block, peak 0.00000000
+VST3 reported tail = 4294967295 samples
+Release 50%, peak 100-200 ms after key up 0.13535812
+Host-synced P4 equals P1 control, first 100 ms peak 0.28186145

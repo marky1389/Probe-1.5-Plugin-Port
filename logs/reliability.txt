@@ -1,0 +1,237 @@
+src/engine/OrigTables44.cpp: OK
+src/engine/OrigTables44.h: OK
+src/engine/SampleKit.cpp: OK
+src/engine/dsp.cpp: OK
+src/engine/dsp.h: OK
+src/engine/fftin.cpp: OK
+src/engine/fftin.h: OK
+src/engine/patch.cpp: OK
+src/engine/patch.h: OK
+src/engine/seqplay.cpp: OK
+src/engine/sequence.cpp: OK
+src/engine/sequence.h: OK
+src/engine/synth.cpp: OK
+src/engine/synth.h: OK
+src/engine/tables.cpp: OK
+src/engine/tables.h: OK
+vst2_48000.wav: OK
+vst2_44100.wav: OK
+regress_0.raw: OK
+regress_1.raw: OK
+regress_2.raw: OK
+Running editor, state, MIDI and buffer tests.
+Original: doc=P4 / STEP5, engine=P4 / STEP5, armed=1 playing=1, peak=0.28191391
+Saved arming=1, after immediate resave arming=1
+Recalled: doc=P4 / STEP5, engine=P4 / STEP5, armed=1 playing=1, peak=0.28191391
+Pattern recall: doc=P1 / STEP5, engine=P1 / STEP5, armed=0 playing=0, peak=0.00000000
+Pattern recall: doc=P1 / STEP5, engine=P1 / STEP5, armed=1 playing=1, peak=0.28191391
+Pattern recall: doc=P4 / STEP5, engine=P4 / STEP5, armed=0 playing=0, peak=0.00000000
+Pattern recall: doc=P4 / STEP5, engine=P4 / STEP5, armed=1 playing=1, peak=0.28191391
+Pattern recall: doc=P16 / STEP5, engine=P16 / STEP5, armed=0 playing=0, peak=0.00000000
+Pattern recall: doc=P16 / STEP5, engine=P16 / STEP5, armed=1 playing=1, peak=0.28191391
+17-track clip on: doc=P1 / STEP1, engine=P1 / STEP1, armed=1 playing=1, peak=0.99000001
+17-track clip off: doc=P1 / STEP1, engine=P1 / STEP1, armed=1 playing=1, peak=1.00000000
+After invalid state: empty=0
+harmonic=1.000, After edit: doc=P1 / STEP1, engine=P1 / STEP1, armed=0 playing=0, peak=0.25336459
+harmonic=1.000, Clean recall: doc=P1 / STEP1, engine=P1 / STEP1, armed=0 playing=0, peak=0.25336459
+Equal PSF=1
+Factory PSF load-save-load checks 0 failures from 72
+Factory PMF load-save-load checks 0 failures from 3
+WAV decode, lookup and finite checks 0 failures from 85
+Demo PSQ load-save-load 0 failures from 13, unresolved instruments 0
+Probe custom sample matching: /Samples/My own/Snare Drum 1.wav matches builtin index 56
+WAV absent: restore returned 1, error='' track name 'out/links.k7TGv2/Hand Clap.wav', external path 'out/links.k7TGv2/Hand Clap.wav' decoded=0
+WAV back: original state decoded=1, resaved state decoded=1
+factory mismatch bell 2: 77 0→1
+factory mismatch Echo: 77 0→1
+Factory plugin vs PSF 2 differ, 0 out-of-range parameters
+PASS keyboard (normal release) note-on=1 note-off=1 pitch=8192 CC1=0
+PASS wheel (normal release) open gestures=0
+PASS drag (normal release) open gestures=0
+PASS keyboard (editor closes mid-gesture) note-on=1 note-off=1 pitch=8192 CC1=0
+PASS wheel (editor closes mid-gesture) open gestures=0
+PASS drag (editor closes mid-gesture) open gestures=0
+PASS VCO I Level (headless VST2 adapter) wheel=984 host=132 settled=132 panel=132 UI writes=1
+PASS Cowbell -> Tab 1 -> sample, state restore=1 name=gm-set\Cowbell.wav frames=6816 -> 6816
+PASS Ctrl/Cmd+P1 at step 100, step 99 P2 -> P2, step 100 P1
+PASS P1 click ends on P2, note on P1=1 P2=1 (P2 should remain)
+Lookup only, /custom/Hand Clap.wav matches gm-set\Hand Clap.wav
+Headless editor, 0 failed expectations
+vst2 0 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+vst2 511 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+vst2 512 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+vst2 1000 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+vst2 recall P4 4608 frames, peak 0.28191391, sha256 f129c3cf62cf8772a274619b9576547143611103611bf709a24525922da8ce88
+vst2 recall P1 control 4608 frames, peak 0.28191391, sha256 f129c3cf62cf8772a274619b9576547143611103611bf709a24525922da8ce88
+vst2 fresh instance patch restore, bytes 5552 identical True
+clap 0 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+clap 511 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+clap 512 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+clap 1000 CCs before note-off, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+clap recall P4 4608 frames, peak 0.28191391, sha256 f129c3cf62cf8772a274619b9576547143611103611bf709a24525922da8ce88
+clap recall P1 control 4608 frames, peak 0.28191391, sha256 f129c3cf62cf8772a274619b9576547143611103611bf709a24525922da8ce88
+clap fresh instance patch restore, bytes 5657 identical True
+CLAP reset without host restart, last 500ms 24000 frames, peak 0.00000000, sha256 ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5
+72-program sweep 44100 block 127 1271016 frames, peak 0.99000001, sha256 ebdb31cb0b7267838ffd92ad67082cf5c01d9c90bd76ed76f32a59db938c9d26 VST2=CLAP True
+72-program sweep 48000 block 127 1380744 frames, peak 0.94940001, sha256 526a17987590b11afeceaf1be363f5dcd66576d29a8cf00bea861ac029842dae VST2=CLAP True
+72-program sweep 96000 block 127 2743200 frames, peak 0.86899322, sha256 0f5ee8f4229d96b9622b5a1fbdfd5adeb18a16af71ae221ba56c2402920dd196 VST2=CLAP True
+72-program sweep 192000 block 127 5477256 frames, peak 0.88120228, sha256 5ddc85e5e4b3887906f21d2adf44b3da77ec72c438473333540bc105e3909289 VST2=CLAP True
+Fixed MIDI timeline 44100 65536 frames, peak 0.34418452, sha256 363443f34382c53cd0da6d9adec193964c9e8227ccf428439d99e43a2f643bfc differences relative to VST2/256: [('vst2', 32), ('vst2', 64), ('vst2', 128), ('vst2', 512), ('vst2', 1024), ('vst2', 2048), ('vst2', 4096), ('clap', 32), ('clap', 64), ('clap', 128), ('clap', 512), ('clap', 1024), ('clap', 2048), ('clap', 4096)]
+Fixed MIDI timeline 48000 65536 frames, peak 0.32942042, sha256 87e2390bf8e4c885787172b3c6ebc677c7ddd5f38195ddfd2f790fd3435f0c37 differences relative to VST2/256: [('vst2', 32), ('vst2', 64), ('vst2', 128), ('vst2', 512), ('vst2', 1024), ('vst2', 2048), ('vst2', 4096), ('clap', 32), ('clap', 64), ('clap', 128), ('clap', 512), ('clap', 1024), ('clap', 2048), ('clap', 4096)]
+Fixed MIDI timeline 96000 65536 frames, peak 0.31511021, sha256 cb068e634e3cb7aca8368c2bb1f541c784ff15d3753a888fc981be10b2724d2b differences relative to VST2/256: [('vst2', 32), ('vst2', 64), ('vst2', 128), ('vst2', 512), ('vst2', 1024), ('vst2', 2048), ('vst2', 4096), ('clap', 32), ('clap', 64), ('clap', 128), ('clap', 512), ('clap', 1024), ('clap', 2048), ('clap', 4096)]
+Fixed MIDI timeline 192000 65536 frames, peak 0.26492721, sha256 5585b4107d3e6b33ed89d5610005fa4a99a83d57efd1f957e70ec64fc48f4b41 differences relative to VST2/256: [('vst2', 32), ('vst2', 64), ('vst2', 128), ('vst2', 512), ('vst2', 1024), ('vst2', 2048), ('vst2', 4096), ('clap', 32), ('clap', 64), ('clap', 128), ('clap', 512), ('clap', 1024), ('clap', 2048), ('clap', 4096)]
+Testing PROBE 1.5, Audio Module Class
+VST3 60 delay_type           [0,4] 5 round trips, 0 errors, unit ''
+VST3 61 delay_time           [1,999] 999 round trips, 0 errors, unit ''
+VST3 62 delay_level          [0,100] 101 round trips, 0 errors, unit '%'
+VST3 63 delay_mod_level      [0,100] 101 round trips, 0 errors, unit '%'
+VST3 64 delay_mod_freq       [1,999] 999 round trips, 0 errors, unit 'bpm'
+VST3 65 reverb_on            [0,1] 2 round trips, 0 errors, unit ''
+VST3 66 reverb_time          [1,500] 500 round trips, 0 errors, unit 'ms'
+VST3 67 reverb_level         [0,100] 101 round trips, 0 errors, unit '%'
+VST3 68 dist_type            [0,2] 3 round trips, 0 errors, unit ''
+VST3 69 dist_pos             [-20,20] 41 round trips, 0 errors, unit ''
+VST3 70 dist_neg             [-20,20] 41 round trips, 0 errors, unit ''
+VST3 FX total 2893 integer automation/text/state checks, 0 errors (two instances, 127-byte writes, 113-byte reads)
+30 VST3 effect combinations with stacked notes and maximum feedback passed
+VST3 type=2 Time=250 activation segment=1 first wet difference minus dry onset=53000 frames (1104.166667 ms)
+VST3 type=2 Time=250 activation segment=32 first wet difference minus dry onset=11625 frames (242.187500 ms)
+VST3 type=2 Time=250 activation segment=64 first wet difference minus dry onset=11812 frames (246.083333 ms)
+VST3 type=2 Time=250 activation segment=127 first wet difference minus dry onset=11905 frames (248.020833 ms)
+VST3 type=2 Time=250 activation segment=128 first wet difference minus dry onset=11906 frames (248.041667 ms)
+VST3 type=2 Time=250 activation segment=256 first wet difference minus dry onset=11953 frames (249.020833 ms)
+VST3 type=2 Time=250 activation segment=512 first wet difference minus dry onset=11976 frames (249.500000 ms)
+VST3 type=4 Time=250 activation segment=1 first wet difference minus dry onset=53000 frames (1104.166667 ms)
+VST3 type=4 Time=250 activation segment=32 first wet difference minus dry onset=1162 frames (24.208333 ms)
+VST3 type=4 Time=250 activation segment=64 first wet difference minus dry onset=1181 frames (24.604167 ms)
+VST3 type=4 Time=250 activation segment=127 first wet difference minus dry onset=1190 frames (24.791667 ms)
+VST3 type=4 Time=250 activation segment=128 first wet difference minus dry onset=1190 frames (24.791667 ms)
+VST3 type=4 Time=250 activation segment=256 first wet difference minus dry onset=1195 frames (24.895833 ms)
+VST3 type=4 Time=250 activation segment=512 first wet difference minus dry onset=1197 frames (24.937500 ms)
+VST3 type 1, TIME=250, 256-frame host, note offset 0 on enable: dry onset 1, first difference 11954, lag 11953 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 1 on enable: dry onset 2, first difference 53002, lag 53000 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 2 on enable: dry onset 3, first difference 6003, lag 6000 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 4 on enable: dry onset 5, first difference 9005, lag 9000 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 16 on enable: dry onset 17, first difference 11267, lag 11250 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 64 on enable: dry onset 65, first difference 11877, lag 11812 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 128 on enable: dry onset 129, first difference 12035, lag 11906 samples
+VST3 type 1, TIME=250, 256-frame host, note offset 255 on enable: dry onset 256, first difference 12208, lag 11952 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 0 on enable: dry onset 1, first difference 11954, lag 11953 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 1 on enable: dry onset 2, first difference 53002, lag 53000 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 2 on enable: dry onset 3, first difference 6003, lag 6000 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 4 on enable: dry onset 5, first difference 9005, lag 9000 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 16 on enable: dry onset 17, first difference 11267, lag 11250 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 64 on enable: dry onset 65, first difference 11877, lag 11812 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 128 on enable: dry onset 129, first difference 12035, lag 11906 samples
+VST3 type 2, TIME=250, 256-frame host, note offset 255 on enable: dry onset 256, first difference 12208, lag 11952 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 0 on enable: dry onset 1, first difference 1196, lag 1195 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 1 on enable: dry onset 2, first difference 53002, lag 53000 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 2 on enable: dry onset 3, first difference 603, lag 600 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 4 on enable: dry onset 5, first difference 905, lag 900 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 16 on enable: dry onset 17, first difference 1142, lag 1125 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 64 on enable: dry onset 65, first difference 1246, lag 1181 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 128 on enable: dry onset 129, first difference 1319, lag 1190 samples
+VST3 type 3, TIME=250, 256-frame host, note offset 255 on enable: dry onset 256, first difference 1451, lag 1195 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 0 on enable: dry onset 1, first difference 1196, lag 1195 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 1 on enable: dry onset 2, first difference 53002, lag 53000 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 2 on enable: dry onset 3, first difference 603, lag 600 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 4 on enable: dry onset 5, first difference 905, lag 900 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 16 on enable: dry onset 17, first difference 1142, lag 1125 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 64 on enable: dry onset 65, first difference 1246, lag 1181 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 128 on enable: dry onset 129, first difference 1319, lag 1190 samples
+VST3 type 4, TIME=250, 256-frame host, note offset 255 on enable: dry onset 256, first difference 1451, lag 1195 samples
+Listen at 0 s, note offset 0, lag 11953 samples (249.020833 ms)
+Listen at 2 s, note offset 1, lag 53000 samples (1104.166667 ms)
+Listen at 4 s, note offset 2, lag 6000 samples (125.000000 ms)
+VST3 distortion enable requested frame=0 first changed frame=0
+VST3 distortion enable requested frame=64 first changed frame=256
+VST3 distortion enable requested frame=128 first changed frame=256
+VST3 distortion enable requested frame=255 first changed frame=256
+Bend 0.0000 positive-going zero crossings over 2s = 467, peak 0.19695939, identical to full down = yes
+Bend 0.5000 positive-going zero crossings over 2s = 523, peak 0.19682944, identical to full down = no
+Bend 0.9999 positive-going zero crossings over 2s = 587, peak 0.19672918, identical to full down = no
+Bend 1.0000 positive-going zero crossings over 2s = 587, peak 0.19672832, identical to full down = no
+Pressure events before note-off 0, final 500ms peak 0.00000000
+Pressure events before note-off 511, final 500ms peak 0.00000000
+Pressure events before note-off 512, final 500ms peak 0.00000000
+Pressure events before note-off 765, final 500ms peak 0.00000000
+Mute via 0-frame block, peak 0.00000000
+Mute via 256-frame block, peak 0.00000000
+VST3 reported tail = 4294967295 samples
+Release 50%, peak 100-200 ms after key up 0.13535812
+Host-synced P4 equals P1 control, first 100 ms peak 0.28186145
+offset 0 peak 6146 quiet gaps >10 ms [(3113, 11957)] final 100ms peak 0
+offset 1 peak 6146 quiet gaps >10 ms [(3114, 53004)] final 100ms peak 0
+offset 2 peak 6146 quiet gaps >10 ms [(3115, 6005)] final 100ms peak 0
+Headless, 48 kHz, 64 samples. Effect IDs 60 to 70. Isolated settings, no GUI.
+
+VST2, normalized values. Defaults, host metadata, readback and text checks.
+  60  Delay Type              0..4   default=  0 ok metadata=ok read=5/5 text=5/5
+  61  Delay Time              1..999 default=200 ok metadata=ok read=999/999 text=999/999
+  62  Delay Level             0..100 default= 65 ok metadata=ok read=101/101 text=101/101
+  63  Delay Mod Level         0..100 default=  0 ok metadata=ok read=101/101 text=101/101
+  64  Delay Mod Frequency     1..999 default= 40 ok metadata=ok read=999/999 text=999/999
+  65  Reverb                  0..1   default=  0 ok metadata=ok read=2/2 text=2/2
+  66  Reverb Time             1..500 default=150 ok metadata=ok read=500/500 text=500/500
+  67  Reverb Balance          0..100 default= 20 ok metadata=ok read=101/101 text=101/101
+  68  Distortion              0..2   default=  0 ok metadata=ok read=3/3 text=3/3
+  69  Distortion Pos Level  -20..20  default= 10 ok metadata=ok read=41/41 text=41/41
+  70  Distortion Neg Level  -20..20  default= 10 ok metadata=ok read=41/41 text=41/41
+VST2 totals: metadata=11/11 defaults=11/11 read=2893/2893 text=2893/2893 unintended FX changes=0
+VST2 fresh state: 999 mixed snapshots, before process 10989/10989, after process 10989/10989, byte-equal re-saves 999/999
+  After process by ID (each /999): 60=999 61=999 62=999 63=999 64=999 65=999 66=999 67=999 68=999 69=999 70=999
+VST2 factory FX: 792 checks, 0 outside host range, 0 changed readback or display on reload
+VST2 preferences (host buffer, clip, glide, DC both polarities): start=8/8 protected from host=8/8 retained across reload of opposite state=8/8
+Headless, 48 kHz, 64 samples. Effect IDs 60 to 70. Isolated settings, no GUI.
+
+CLAP, plain values. Defaults, host metadata, readback and text checks.
+  60  Delay Type              0..4   default=  0 ok metadata=ok read=5/5 text=5/5 flush=5/5
+  61  Delay Time              1..999 default=200 ok metadata=ok read=999/999 text=999/999 flush=999/999
+  62  Delay Level             0..100 default= 65 ok metadata=ok read=101/101 text=101/101 flush=101/101
+  63  Delay Mod Level         0..100 default=  0 ok metadata=ok read=101/101 text=101/101 flush=101/101
+  64  Delay Mod Frequency     1..999 default= 40 ok metadata=ok read=999/999 text=999/999 flush=999/999
+  65  Reverb                  0..1   default=  0 ok metadata=ok read=2/2 text=2/2 flush=2/2
+  66  Reverb Time             1..500 default=150 ok metadata=ok read=500/500 text=500/500 flush=500/500
+  67  Reverb Balance          0..100 default= 20 ok metadata=ok read=101/101 text=101/101 flush=101/101
+  68  Distortion              0..2   default=  0 ok metadata=ok read=3/3 text=3/3 flush=3/3
+  69  Distortion Pos Level  -20..20  default= 10 ok metadata=ok read=41/41 text=41/41 flush=41/41
+  70  Distortion Neg Level  -20..20  default= 10 ok metadata=ok read=41/41 text=41/41 flush=41/41
+CLAP totals: metadata=11/11 defaults=11/11 read=2893/2893 text=2893/2893 unintended FX changes=0 flush=2893/2893
+CLAP fresh state: 999 mixed snapshots, before process 10989/10989, after process 10989/10989, byte-equal re-saves 999/999
+  After process by ID (each /999): 60=999 61=999 62=999 63=999 64=999 65=999 66=999 67=999 68=999 69=999 70=999
+CLAP factory FX: 792 checks, 0 outside host range, 0 changed readback or display on reload
+[host] latency changed
+[host] latency changed
+CLAP preferences (host buffer, clip, glide, DC both polarities): start=8/8 protected from host=8/8 retained across reload of opposite state=8/8
+  CLAP accepted unknown text on 0/11 FX parameters
+Summary: 22 controls x modes, 5786 values per direction across both modes, 120 menu selections. Basic panel/PARM failures=0.
+Separate findings: post-gesture host value lost on 0/11 controls (LCD). Black spin bitmap on 0/44 forced repaints at 2 s (LCD+LED), 0/44 showed it on GUI-requested repaints during hold.
+PASS  The raw sum of amounts does not represent the effective modulation with different VIA settings.
+Matrix checks: 31 passed, 0 failed expectations.
+Distortion type=0 passed 1681 positive/negative level pairs, bipolar and overrange finite
+Distortion type=1 passed 1681 positive/negative level pairs, bipolar and overrange finite
+Distortion type=2 passed 1681 positive/negative level pairs, bipolar and overrange finite
+Delay type=0 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=7650 samples (Off has no echo)
+Delay type=1 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=7650 samples (Off has no echo)
+Delay type=2 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=7650 samples (Off has no echo)
+Delay type=3 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=765 samples (Off has no echo)
+Delay type=4 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=765 samples (Off has no echo)
+Delay mod depth x frequency: 100899/100899 targets within 0.145 ms of a sine at t=137 ms for Time=250 (4096 phase steps)
+Reverb: all 500 Time values, both on/off states and all 101 balances passed. 100 balance retains 50% dry. 150 ms first main return 5979 samples and alt 7200 at 48k.
+CLAP distortion enable requested frame 0 first changed frame 0
+CLAP distortion enable requested frame 64 first changed frame 0
+CLAP distortion enable requested frame 128 first changed frame 0
+CLAP distortion enable requested frame 255 first changed frame 0
+Stress all 30 type combinations at 44100 VST2=CLAP True peak 0.9900000095367432 frames 480060
+Stress all 30 type combinations at 48000 VST2=CLAP True peak 0.9900000095367432 frames 521970
+Stress all 30 type combinations at 96000 VST2=CLAP True peak 0.9900000095367432 frames 1040130
+Stress all 30 type combinations at 192000 VST2=CLAP True peak 0.9900000095367432 frames 2076450
+Summary 44100 256 vs 512, 72 sounds, nonzero difference 51 (with ARP 4), above 0.0001 51, nonzero with lookahead 0
+Summary 48000 256 vs 512, 72 sounds, nonzero difference 68 (with ARP 4), above 0.0001 68, nonzero with lookahead 0
+VST2 summary 44100 fresh instances 256 vs 512: 51 of 72 differ [1, 2, 3, 4, 5, 8, 9, 10, 11, 14, 15, 16, 17, 18, 20, 21, 22, 25, 26, 28, 29, 30, 31, 32, 34, 36, 40, 41, 44, 46, 47, 48, 49, 51, 52, 53, 54, 55, 56, 58, 59, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71]
+VST2 summary 48000 fresh instances 256 vs 512: 68 of 72 differ [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 44, 45, 46, 47, 48, 49, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72]
+Sanitized grid completed.
+Sanitized effects completed.
+Sanitized recall completed.
+Sanitized matrix completed.
+Sanitized vector completed.

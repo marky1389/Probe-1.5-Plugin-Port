@@ -1,0 +1,237 @@
+Distortion type=0 passed 1681 positive/negative level pairs, bipolar and overrange finite
+Distortion type=1 passed 1681 positive/negative level pairs, bipolar and overrange finite
+Distortion type=2 passed 1681 positive/negative level pairs, bipolar and overrange finite
+Delay type=0 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=7650 samples (Off has no echo)
+Delay type=1 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=7650 samples (Off has no echo)
+Delay type=2 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=7650 samples (Off has no echo)
+Delay type=3 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=765 samples (Off has no echo)
+Delay type=4 101 levels passed at Time=160, impulse & first 3 repeats verified, interval=765 samples (Off has no echo)
+Delay mod depth x frequency: 100899/100899 targets within 0.145 ms of a sine at t=137 ms for Time=250 (4096 phase steps)
+Reverb: all 500 Time values, both on/off states and all 101 balances passed. 100 balance retains 50% dry. 150 ms first main return 5979 samples and alt 7200 at 48k.
+Echo fs=22050 type=2 time=250 host=1 firstSegment=1 nominal=250.0 ms measured=1226.757369615 ms (27050.000000 samples)
+Echo fs=22050 type=2 time=250 host=16 firstSegment=16 nominal=250.0 ms measured=234.375000000 ms (5167.968750 samples)
+Echo fs=22050 type=2 time=250 host=32 firstSegment=32 nominal=250.0 ms measured=242.187500000 ms (5340.234375 samples)
+Echo fs=22050 type=2 time=250 host=64 firstSegment=64 nominal=250.0 ms measured=246.093750000 ms (5426.367188 samples)
+Echo fs=22050 type=2 time=250 host=127 firstSegment=127 nominal=250.0 ms measured=248.031496063 ms (5469.094488 samples)
+Echo fs=22050 type=2 time=250 host=128 firstSegment=128 nominal=250.0 ms measured=248.046875000 ms (5469.433594 samples)
+Echo fs=22050 type=2 time=250 host=256 firstSegment=256 nominal=250.0 ms measured=249.023437500 ms (5490.966797 samples)
+Echo fs=22050 type=2 time=250 host=512 firstSegment=256 nominal=250.0 ms measured=249.023437500 ms (5490.966797 samples)
+Echo fs=22050 type=2 time=250 host=1024 firstSegment=256 nominal=250.0 ms measured=249.023437500 ms (5490.966797 samples)
+Echo fs=22050 type=2 time=250 host=4096 firstSegment=256 nominal=250.0 ms measured=249.023437500 ms (5490.966797 samples)
+Echo fs=22050 type=4 time=250 host=1 firstSegment=1 nominal=25.0 ms measured=1226.757369615 ms (27050.000000 samples)
+Echo fs=22050 type=4 time=250 host=16 firstSegment=16 nominal=25.0 ms measured=23.437500000 ms (516.796875 samples)
+Echo fs=22050 type=4 time=250 host=32 firstSegment=32 nominal=25.0 ms measured=24.218750000 ms (534.023438 samples)
+Echo fs=22050 type=4 time=250 host=64 firstSegment=64 nominal=25.0 ms measured=24.609375000 ms (542.636719 samples)
+Echo fs=22050 type=4 time=250 host=127 firstSegment=127 nominal=25.0 ms measured=24.803149606 ms (546.909449 samples)
+Echo fs=22050 type=4 time=250 host=128 firstSegment=128 nominal=25.0 ms measured=24.804687500 ms (546.943359 samples)
+Echo fs=22050 type=4 time=250 host=256 firstSegment=256 nominal=25.0 ms measured=24.902343750 ms (549.096680 samples)
+Echo fs=22050 type=4 time=250 host=512 firstSegment=256 nominal=25.0 ms measured=24.902343750 ms (549.096680 samples)
+Echo fs=22050 type=4 time=250 host=1024 firstSegment=256 nominal=25.0 ms measured=24.902343750 ms (549.096680 samples)
+Echo fs=22050 type=4 time=250 host=4096 firstSegment=256 nominal=25.0 ms measured=24.902343750 ms (549.096680 samples)
+Impulse sweep fs=22050 1998/1998 Long and Short delay times with 256-frame initial ramp match observed (N-1)/N rule
+Modulation phase scan fs=22050 time=500 depth=100 freq=60 min=312.5000 max=687.5000 line=1226.7574 ms over-capacity phases=0/1001 quarter-cycle request=687.5000 actual=687.5000 ms
+Modulation phase scan fs=22050 time=999 depth=100 freq=60 min=624.3750 max=1373.6250 line=1226.7574 ms over-capacity phases=291/1001 quarter-cycle request=1373.6250 actual=146.8676 ms
+Echo fs=44100 type=2 time=250 host=1 firstSegment=1 nominal=250.0 ms measured=1113.378684807 ms (49100.000000 samples)
+Echo fs=44100 type=2 time=250 host=16 firstSegment=16 nominal=250.0 ms measured=234.375000000 ms (10335.937500 samples)
+Echo fs=44100 type=2 time=250 host=32 firstSegment=32 nominal=250.0 ms measured=242.187500000 ms (10680.468750 samples)
+Echo fs=44100 type=2 time=250 host=64 firstSegment=64 nominal=250.0 ms measured=246.093750000 ms (10852.734375 samples)
+Echo fs=44100 type=2 time=250 host=127 firstSegment=127 nominal=250.0 ms measured=248.031496063 ms (10938.188976 samples)
+Echo fs=44100 type=2 time=250 host=128 firstSegment=128 nominal=250.0 ms measured=248.046875000 ms (10938.867188 samples)
+Echo fs=44100 type=2 time=250 host=256 firstSegment=256 nominal=250.0 ms measured=249.023437500 ms (10981.933594 samples)
+Echo fs=44100 type=2 time=250 host=512 firstSegment=512 nominal=250.0 ms measured=249.511718750 ms (11003.466797 samples)
+Echo fs=44100 type=2 time=250 host=1024 firstSegment=512 nominal=250.0 ms measured=249.511718750 ms (11003.466797 samples)
+Echo fs=44100 type=2 time=250 host=4096 firstSegment=512 nominal=250.0 ms measured=249.511718750 ms (11003.466797 samples)
+Echo fs=44100 type=4 time=250 host=1 firstSegment=1 nominal=25.0 ms measured=1113.378684807 ms (49100.000000 samples)
+Echo fs=44100 type=4 time=250 host=16 firstSegment=16 nominal=25.0 ms measured=23.437500000 ms (1033.593750 samples)
+Echo fs=44100 type=4 time=250 host=32 firstSegment=32 nominal=25.0 ms measured=24.218750000 ms (1068.046875 samples)
+Echo fs=44100 type=4 time=250 host=64 firstSegment=64 nominal=25.0 ms measured=24.609375000 ms (1085.273438 samples)
+Echo fs=44100 type=4 time=250 host=127 firstSegment=127 nominal=25.0 ms measured=24.803149606 ms (1093.818898 samples)
+Echo fs=44100 type=4 time=250 host=128 firstSegment=128 nominal=25.0 ms measured=24.804687500 ms (1093.886719 samples)
+Echo fs=44100 type=4 time=250 host=256 firstSegment=256 nominal=25.0 ms measured=24.902343750 ms (1098.193359 samples)
+Echo fs=44100 type=4 time=250 host=512 firstSegment=512 nominal=25.0 ms measured=24.951171875 ms (1100.346680 samples)
+Echo fs=44100 type=4 time=250 host=1024 firstSegment=512 nominal=25.0 ms measured=24.951171875 ms (1100.346680 samples)
+Echo fs=44100 type=4 time=250 host=4096 firstSegment=512 nominal=25.0 ms measured=24.951171875 ms (1100.346680 samples)
+Impulse sweep fs=44100 1998/1998 Long and Short delay times with 256-frame initial ramp match observed (N-1)/N rule
+Modulation phase scan fs=44100 time=500 depth=100 freq=60 min=312.5000 max=687.5000 line=1113.3787 ms over-capacity phases=0/1001 quarter-cycle request=687.5000 actual=687.5000 ms
+Modulation phase scan fs=44100 time=999 depth=100 freq=60 min=624.3750 max=1373.6250 line=1113.3787 ms over-capacity phases=401/1001 quarter-cycle request=1373.6250 actual=260.2463 ms
+Echo fs=48000 type=2 time=250 host=1 firstSegment=1 nominal=250.0 ms measured=1104.166666667 ms (53000.000000 samples)
+Echo fs=48000 type=2 time=250 host=16 firstSegment=16 nominal=250.0 ms measured=234.375000000 ms (11250.000000 samples)
+Echo fs=48000 type=2 time=250 host=32 firstSegment=32 nominal=250.0 ms measured=242.187500000 ms (11625.000000 samples)
+Echo fs=48000 type=2 time=250 host=64 firstSegment=64 nominal=250.0 ms measured=246.093750000 ms (11812.500000 samples)
+Echo fs=48000 type=2 time=250 host=127 firstSegment=127 nominal=250.0 ms measured=248.031496063 ms (11905.511811 samples)
+Echo fs=48000 type=2 time=250 host=128 firstSegment=128 nominal=250.0 ms measured=248.046875000 ms (11906.250000 samples)
+Echo fs=48000 type=2 time=250 host=256 firstSegment=256 nominal=250.0 ms measured=249.023437500 ms (11953.125000 samples)
+Echo fs=48000 type=2 time=250 host=512 firstSegment=512 nominal=250.0 ms measured=249.511718750 ms (11976.562500 samples)
+Echo fs=48000 type=2 time=250 host=1024 firstSegment=557 nominal=250.0 ms measured=249.551166966 ms (11978.456014 samples)
+Echo fs=48000 type=2 time=250 host=4096 firstSegment=557 nominal=250.0 ms measured=249.551166966 ms (11978.456014 samples)
+Echo fs=48000 type=4 time=250 host=1 firstSegment=1 nominal=25.0 ms measured=1104.166666667 ms (53000.000000 samples)
+Echo fs=48000 type=4 time=250 host=16 firstSegment=16 nominal=25.0 ms measured=23.437500000 ms (1125.000000 samples)
+Echo fs=48000 type=4 time=250 host=32 firstSegment=32 nominal=25.0 ms measured=24.218750000 ms (1162.500000 samples)
+Echo fs=48000 type=4 time=250 host=64 firstSegment=64 nominal=25.0 ms measured=24.609375000 ms (1181.250000 samples)
+Echo fs=48000 type=4 time=250 host=127 firstSegment=127 nominal=25.0 ms measured=24.803149606 ms (1190.551181 samples)
+Echo fs=48000 type=4 time=250 host=128 firstSegment=128 nominal=25.0 ms measured=24.804687500 ms (1190.625000 samples)
+Echo fs=48000 type=4 time=250 host=256 firstSegment=256 nominal=25.0 ms measured=24.902343750 ms (1195.312500 samples)
+Echo fs=48000 type=4 time=250 host=512 firstSegment=512 nominal=25.0 ms measured=24.951171875 ms (1197.656250 samples)
+Echo fs=48000 type=4 time=250 host=1024 firstSegment=557 nominal=25.0 ms measured=24.955116697 ms (1197.845601 samples)
+Echo fs=48000 type=4 time=250 host=4096 firstSegment=557 nominal=25.0 ms measured=24.955116697 ms (1197.845601 samples)
+Impulse sweep fs=48000 1998/1998 Long and Short delay times with 256-frame initial ramp match observed (N-1)/N rule
+Modulation phase scan fs=48000 time=500 depth=100 freq=60 min=312.5000 max=687.5000 line=1104.1667 ms over-capacity phases=0/1001 quarter-cycle request=687.5000 actual=687.5000 ms
+Modulation phase scan fs=48000 time=999 depth=100 freq=60 min=624.3750 max=1373.6250 line=1104.1667 ms over-capacity phases=409/1001 quarter-cycle request=1373.6250 actual=269.4583 ms
+Echo fs=96000 type=2 time=250 host=1 firstSegment=1 nominal=250.0 ms measured=1052.083333333 ms (101000.000000 samples)
+Echo fs=96000 type=2 time=250 host=16 firstSegment=16 nominal=250.0 ms measured=234.375000000 ms (22500.000000 samples)
+Echo fs=96000 type=2 time=250 host=32 firstSegment=32 nominal=250.0 ms measured=242.187500000 ms (23250.000000 samples)
+Echo fs=96000 type=2 time=250 host=64 firstSegment=64 nominal=250.0 ms measured=246.093750000 ms (23625.000000 samples)
+Echo fs=96000 type=2 time=250 host=127 firstSegment=127 nominal=250.0 ms measured=248.031496063 ms (23811.023622 samples)
+Echo fs=96000 type=2 time=250 host=128 firstSegment=128 nominal=250.0 ms measured=248.046875000 ms (23812.500000 samples)
+Echo fs=96000 type=2 time=250 host=256 firstSegment=256 nominal=250.0 ms measured=249.023437500 ms (23906.250000 samples)
+Echo fs=96000 type=2 time=250 host=512 firstSegment=512 nominal=250.0 ms measured=249.511718750 ms (23953.125000 samples)
+Echo fs=96000 type=2 time=250 host=1024 firstSegment=1024 nominal=250.0 ms measured=249.755859375 ms (23976.562500 samples)
+Echo fs=96000 type=2 time=250 host=4096 firstSegment=1115 nominal=250.0 ms measured=249.775784753 ms (23978.475336 samples)
+Echo fs=96000 type=4 time=250 host=1 firstSegment=1 nominal=25.0 ms measured=1052.083333333 ms (101000.000000 samples)
+Echo fs=96000 type=4 time=250 host=16 firstSegment=16 nominal=25.0 ms measured=23.437500000 ms (2250.000000 samples)
+Echo fs=96000 type=4 time=250 host=32 firstSegment=32 nominal=25.0 ms measured=24.218750000 ms (2325.000000 samples)
+Echo fs=96000 type=4 time=250 host=64 firstSegment=64 nominal=25.0 ms measured=24.609375000 ms (2362.500000 samples)
+Echo fs=96000 type=4 time=250 host=127 firstSegment=127 nominal=25.0 ms measured=24.803149606 ms (2381.102362 samples)
+Echo fs=96000 type=4 time=250 host=128 firstSegment=128 nominal=25.0 ms measured=24.804687500 ms (2381.250000 samples)
+Echo fs=96000 type=4 time=250 host=256 firstSegment=256 nominal=25.0 ms measured=24.902343750 ms (2390.625000 samples)
+Echo fs=96000 type=4 time=250 host=512 firstSegment=512 nominal=25.0 ms measured=24.951171875 ms (2395.312500 samples)
+Echo fs=96000 type=4 time=250 host=1024 firstSegment=1024 nominal=25.0 ms measured=24.975585938 ms (2397.656250 samples)
+Echo fs=96000 type=4 time=250 host=4096 firstSegment=1115 nominal=25.0 ms measured=24.977578475 ms (2397.847534 samples)
+Impulse sweep fs=96000 1998/1998 Long and Short delay times with 256-frame initial ramp match observed (N-1)/N rule
+Modulation phase scan fs=96000 time=500 depth=100 freq=60 min=312.5000 max=687.5000 line=1052.0833 ms over-capacity phases=0/1001 quarter-cycle request=687.5000 actual=687.5000 ms
+Modulation phase scan fs=96000 time=999 depth=100 freq=60 min=624.3750 max=1373.6250 line=1052.0833 ms over-capacity phases=455/1001 quarter-cycle request=1373.6250 actual=321.5416 ms
+Echo fs=192000 type=2 time=250 host=1 firstSegment=1 nominal=250.0 ms measured=1026.041666667 ms (197000.000000 samples)
+Echo fs=192000 type=2 time=250 host=16 firstSegment=16 nominal=250.0 ms measured=234.375000000 ms (45000.000000 samples)
+Echo fs=192000 type=2 time=250 host=32 firstSegment=32 nominal=250.0 ms measured=242.187500000 ms (46500.000000 samples)
+Echo fs=192000 type=2 time=250 host=64 firstSegment=64 nominal=250.0 ms measured=246.093750000 ms (47250.000000 samples)
+Echo fs=192000 type=2 time=250 host=127 firstSegment=127 nominal=250.0 ms measured=248.031496063 ms (47622.047244 samples)
+Echo fs=192000 type=2 time=250 host=128 firstSegment=128 nominal=250.0 ms measured=248.046875000 ms (47625.000000 samples)
+Echo fs=192000 type=2 time=250 host=256 firstSegment=256 nominal=250.0 ms measured=249.023437500 ms (47812.500000 samples)
+Echo fs=192000 type=2 time=250 host=512 firstSegment=512 nominal=250.0 ms measured=249.511718750 ms (47906.250000 samples)
+Echo fs=192000 type=2 time=250 host=1024 firstSegment=1024 nominal=250.0 ms measured=249.755859375 ms (47953.125000 samples)
+Echo fs=192000 type=2 time=250 host=4096 firstSegment=2229 nominal=250.0 ms measured=249.887842082 ms (47978.465680 samples)
+Echo fs=192000 type=4 time=250 host=1 firstSegment=1 nominal=25.0 ms measured=1026.041666667 ms (197000.000000 samples)
+Echo fs=192000 type=4 time=250 host=16 firstSegment=16 nominal=25.0 ms measured=23.437500000 ms (4500.000000 samples)
+Echo fs=192000 type=4 time=250 host=32 firstSegment=32 nominal=25.0 ms measured=24.218750000 ms (4650.000000 samples)
+Echo fs=192000 type=4 time=250 host=64 firstSegment=64 nominal=25.0 ms measured=24.609375000 ms (4725.000000 samples)
+Echo fs=192000 type=4 time=250 host=127 firstSegment=127 nominal=25.0 ms measured=24.803149606 ms (4762.204724 samples)
+Echo fs=192000 type=4 time=250 host=128 firstSegment=128 nominal=25.0 ms measured=24.804687500 ms (4762.500000 samples)
+Echo fs=192000 type=4 time=250 host=256 firstSegment=256 nominal=25.0 ms measured=24.902343750 ms (4781.250000 samples)
+Echo fs=192000 type=4 time=250 host=512 firstSegment=512 nominal=25.0 ms measured=24.951171875 ms (4790.625000 samples)
+Echo fs=192000 type=4 time=250 host=1024 firstSegment=1024 nominal=25.0 ms measured=24.975585938 ms (4795.312500 samples)
+Echo fs=192000 type=4 time=250 host=4096 firstSegment=2229 nominal=25.0 ms measured=24.988784208 ms (4797.846568 samples)
+Impulse sweep fs=192000 1998/1998 Long and Short delay times with 256-frame initial ramp match observed (N-1)/N rule
+Modulation phase scan fs=192000 time=500 depth=100 freq=60 min=312.5000 max=687.5000 line=1026.0417 ms over-capacity phases=0/1001 quarter-cycle request=687.5000 actual=687.5000 ms
+Modulation phase scan fs=192000 time=999 depth=100 freq=60 min=624.3750 max=1373.6250 line=1026.0417 ms over-capacity phases=477/1001 quarter-cycle request=1373.6250 actual=347.5833 ms
+Glide fs=44100 type=2 glide=0 100->500 host=32 segments=1 end=0.7256 ms final tap=487.50000000 ms
+Glide fs=44100 type=2 glide=0 100->500 host=64 segments=1 end=1.4512 ms final tap=493.75000000 ms
+Glide fs=44100 type=2 glide=0 100->500 host=127 segments=1 end=2.8798 ms final tap=496.85039370 ms
+Glide fs=44100 type=2 glide=0 100->500 host=128 segments=1 end=2.9025 ms final tap=496.87500000 ms
+Glide fs=44100 type=2 glide=0 100->500 host=256 segments=1 end=5.8050 ms final tap=498.43750000 ms
+Glide fs=44100 type=2 glide=0 100->500 host=512 segments=1 end=11.6100 ms final tap=499.21875000 ms
+Glide fs=44100 type=2 glide=0 100->500 host=1024 segments=1 end=11.6100 ms final tap=499.21875000 ms
+Glide fs=44100 type=2 glide=1 100->500 host=32 segments=400 end=290.2494 ms final tap=499.96875000 ms
+Glide fs=44100 type=2 glide=1 100->500 host=64 segments=400 end=580.4989 ms final tap=499.98437500 ms
+Glide fs=44100 type=2 glide=1 100->500 host=127 segments=400 end=1151.9274 ms final tap=499.99212598 ms
+Glide fs=44100 type=2 glide=1 100->500 host=128 segments=400 end=1160.9977 ms final tap=499.99218750 ms
+Glide fs=44100 type=2 glide=1 100->500 host=256 segments=200 end=1160.9977 ms final tap=499.99218750 ms
+Glide fs=44100 type=2 glide=1 100->500 host=512 segments=100 end=1160.9977 ms final tap=499.99218750 ms
+Glide fs=44100 type=2 glide=1 100->500 host=1024 segments=100 end=1160.9977 ms final tap=499.99218750 ms
+Glide fs=44100 type=4 glide=0 100->500 host=32 segments=1 end=0.7256 ms final tap=48.75000000 ms
+Glide fs=44100 type=4 glide=0 100->500 host=64 segments=1 end=1.4512 ms final tap=49.37500000 ms
+Glide fs=44100 type=4 glide=0 100->500 host=127 segments=1 end=2.8798 ms final tap=49.68503937 ms
+Glide fs=44100 type=4 glide=0 100->500 host=128 segments=1 end=2.9025 ms final tap=49.68750000 ms
+Glide fs=44100 type=4 glide=0 100->500 host=256 segments=1 end=5.8050 ms final tap=49.84375000 ms
+Glide fs=44100 type=4 glide=0 100->500 host=512 segments=1 end=11.6100 ms final tap=49.92187500 ms
+Glide fs=44100 type=4 glide=0 100->500 host=1024 segments=1 end=11.6100 ms final tap=49.92187500 ms
+Glide fs=44100 type=4 glide=1 100->500 host=32 segments=200 end=145.1247 ms final tap=49.99375000 ms
+Glide fs=44100 type=4 glide=1 100->500 host=64 segments=80 end=116.0998 ms final tap=49.99218750 ms
+Glide fs=44100 type=4 glide=1 100->500 host=127 segments=45 end=129.5918 ms final tap=49.99685039 ms
+Glide fs=44100 type=4 glide=1 100->500 host=128 segments=40 end=116.0998 ms final tap=49.99218750 ms
+Glide fs=44100 type=4 glide=1 100->500 host=256 segments=20 end=116.0998 ms final tap=49.99218750 ms
+Glide fs=44100 type=4 glide=1 100->500 host=512 segments=10 end=116.0998 ms final tap=49.99218750 ms
+Glide fs=44100 type=4 glide=1 100->500 host=1024 segments=10 end=116.0998 ms final tap=49.99218750 ms
+Glide fs=48000 type=2 glide=0 100->500 host=32 segments=1 end=0.6667 ms final tap=487.50000000 ms
+Glide fs=48000 type=2 glide=0 100->500 host=64 segments=1 end=1.3333 ms final tap=493.75000000 ms
+Glide fs=48000 type=2 glide=0 100->500 host=127 segments=1 end=2.6458 ms final tap=496.85039370 ms
+Glide fs=48000 type=2 glide=0 100->500 host=128 segments=1 end=2.6667 ms final tap=496.87500000 ms
+Glide fs=48000 type=2 glide=0 100->500 host=256 segments=1 end=5.3333 ms final tap=498.43750000 ms
+Glide fs=48000 type=2 glide=0 100->500 host=512 segments=1 end=10.6667 ms final tap=499.21875000 ms
+Glide fs=48000 type=2 glide=0 100->500 host=1024 segments=1 end=11.6042 ms final tap=499.28186715 ms
+Glide fs=48000 type=2 glide=1 100->500 host=32 segments=400 end=266.6667 ms final tap=499.96875000 ms
+Glide fs=48000 type=2 glide=1 100->500 host=64 segments=400 end=533.3333 ms final tap=499.98437500 ms
+Glide fs=48000 type=2 glide=1 100->500 host=127 segments=400 end=1058.3333 ms final tap=499.99212598 ms
+Glide fs=48000 type=2 glide=1 100->500 host=128 segments=400 end=1066.6667 ms final tap=499.99218750 ms
+Glide fs=48000 type=2 glide=1 100->500 host=256 segments=400 end=2133.3333 ms final tap=499.99609375 ms
+Glide fs=48000 type=2 glide=1 100->500 host=512 segments=134 end=1429.3333 ms final tap=499.99804688 ms
+Glide fs=48000 type=2 glide=1 100->500 host=1024 segments=115 end=1227.6042 ms final tap=499.99820467 ms
+Glide fs=48000 type=4 glide=0 100->500 host=32 segments=1 end=0.6667 ms final tap=48.75000000 ms
+Glide fs=48000 type=4 glide=0 100->500 host=64 segments=1 end=1.3333 ms final tap=49.37500000 ms
+Glide fs=48000 type=4 glide=0 100->500 host=127 segments=1 end=2.6458 ms final tap=49.68503937 ms
+Glide fs=48000 type=4 glide=0 100->500 host=128 segments=1 end=2.6667 ms final tap=49.68750000 ms
+Glide fs=48000 type=4 glide=0 100->500 host=256 segments=1 end=5.3333 ms final tap=49.84375000 ms
+Glide fs=48000 type=4 glide=0 100->500 host=512 segments=1 end=10.6667 ms final tap=49.92187500 ms
+Glide fs=48000 type=4 glide=0 100->500 host=1024 segments=1 end=11.6042 ms final tap=49.92818671 ms
+Glide fs=48000 type=4 glide=1 100->500 host=32 segments=200 end=133.3333 ms final tap=49.99375000 ms
+Glide fs=48000 type=4 glide=1 100->500 host=64 segments=100 end=133.3333 ms final tap=49.99375000 ms
+Glide fs=48000 type=4 glide=1 100->500 host=127 segments=45 end=119.0625 ms final tap=49.99685039 ms
+Glide fs=48000 type=4 glide=1 100->500 host=128 segments=45 end=120.0000 ms final tap=49.99687500 ms
+Glide fs=48000 type=4 glide=1 100->500 host=256 segments=23 end=122.6667 ms final tap=49.99843750 ms
+Glide fs=48000 type=4 glide=1 100->500 host=512 segments=12 end=128.0000 ms final tap=49.99921875 ms
+Glide fs=48000 type=4 glide=1 100->500 host=1024 segments=11 end=118.2708 ms final tap=49.99371634 ms
+Glide fs=96000 type=2 glide=0 100->500 host=32 segments=1 end=0.3333 ms final tap=487.50000000 ms
+Glide fs=96000 type=2 glide=0 100->500 host=64 segments=1 end=0.6667 ms final tap=493.75000000 ms
+Glide fs=96000 type=2 glide=0 100->500 host=127 segments=1 end=1.3229 ms final tap=496.85039370 ms
+Glide fs=96000 type=2 glide=0 100->500 host=128 segments=1 end=1.3333 ms final tap=496.87500000 ms
+Glide fs=96000 type=2 glide=0 100->500 host=256 segments=1 end=2.6667 ms final tap=498.43750000 ms
+Glide fs=96000 type=2 glide=0 100->500 host=512 segments=1 end=5.3333 ms final tap=499.21875000 ms
+Glide fs=96000 type=2 glide=0 100->500 host=1024 segments=1 end=10.6667 ms final tap=499.60937500 ms
+Glide fs=96000 type=2 glide=1 100->500 host=32 segments=400 end=133.3333 ms final tap=499.96875000 ms
+Glide fs=96000 type=2 glide=1 100->500 host=64 segments=400 end=266.6667 ms final tap=499.98437500 ms
+Glide fs=96000 type=2 glide=1 100->500 host=127 segments=400 end=529.1667 ms final tap=499.99212598 ms
+Glide fs=96000 type=2 glide=1 100->500 host=128 segments=400 end=533.3333 ms final tap=499.99218750 ms
+Glide fs=96000 type=2 glide=1 100->500 host=256 segments=400 end=1066.6667 ms final tap=499.99609375 ms
+Glide fs=96000 type=2 glide=1 100->500 host=512 segments=400 end=2133.3333 ms final tap=499.99804688 ms
+Glide fs=96000 type=2 glide=1 100->500 host=1024 segments=134 end=1429.3333 ms final tap=499.99902344 ms
+Glide fs=96000 type=4 glide=0 100->500 host=32 segments=1 end=0.3333 ms final tap=48.75000000 ms
+Glide fs=96000 type=4 glide=0 100->500 host=64 segments=1 end=0.6667 ms final tap=49.37500000 ms
+Glide fs=96000 type=4 glide=0 100->500 host=127 segments=1 end=1.3229 ms final tap=49.68503937 ms
+Glide fs=96000 type=4 glide=0 100->500 host=128 segments=1 end=1.3333 ms final tap=49.68750000 ms
+Glide fs=96000 type=4 glide=0 100->500 host=256 segments=1 end=2.6667 ms final tap=49.84375000 ms
+Glide fs=96000 type=4 glide=0 100->500 host=512 segments=1 end=5.3333 ms final tap=49.92187500 ms
+Glide fs=96000 type=4 glide=0 100->500 host=1024 segments=1 end=10.6667 ms final tap=49.96093750 ms
+Glide fs=96000 type=4 glide=1 100->500 host=32 segments=400 end=133.3333 ms final tap=49.99687500 ms
+Glide fs=96000 type=4 glide=1 100->500 host=64 segments=200 end=133.3333 ms final tap=49.99687500 ms
+Glide fs=96000 type=4 glide=1 100->500 host=127 segments=100 end=132.2917 ms final tap=49.99685039 ms
+Glide fs=96000 type=4 glide=1 100->500 host=128 segments=100 end=133.3333 ms final tap=49.99687500 ms
+Glide fs=96000 type=4 glide=1 100->500 host=256 segments=45 end=120.0000 ms final tap=49.99843750 ms
+Glide fs=96000 type=4 glide=1 100->500 host=512 segments=23 end=122.6667 ms final tap=49.99921875 ms
+Glide fs=96000 type=4 glide=1 100->500 host=1024 segments=12 end=128.0000 ms final tap=49.99960938 ms
+Glide fs=192000 type=2 glide=0 100->500 host=32 segments=1 end=0.1667 ms final tap=487.50000000 ms
+Glide fs=192000 type=2 glide=0 100->500 host=64 segments=1 end=0.3333 ms final tap=493.75000000 ms
+Glide fs=192000 type=2 glide=0 100->500 host=127 segments=1 end=0.6615 ms final tap=496.85039370 ms
+Glide fs=192000 type=2 glide=0 100->500 host=128 segments=1 end=0.6667 ms final tap=496.87500000 ms
+Glide fs=192000 type=2 glide=0 100->500 host=256 segments=1 end=1.3333 ms final tap=498.43750000 ms
+Glide fs=192000 type=2 glide=0 100->500 host=512 segments=1 end=2.6667 ms final tap=499.21875000 ms
+Glide fs=192000 type=2 glide=0 100->500 host=1024 segments=1 end=5.3333 ms final tap=499.60937500 ms
+Glide fs=192000 type=2 glide=1 100->500 host=32 segments=400 end=66.6667 ms final tap=499.96875000 ms
+Glide fs=192000 type=2 glide=1 100->500 host=64 segments=400 end=133.3333 ms final tap=499.98437500 ms
+Glide fs=192000 type=2 glide=1 100->500 host=127 segments=400 end=264.5833 ms final tap=499.99212598 ms
+Glide fs=192000 type=2 glide=1 100->500 host=128 segments=400 end=266.6667 ms final tap=499.99218750 ms
+Glide fs=192000 type=2 glide=1 100->500 host=256 segments=400 end=533.3333 ms final tap=499.99609375 ms
+Glide fs=192000 type=2 glide=1 100->500 host=512 segments=400 end=1066.6667 ms final tap=499.99804688 ms
+Glide fs=192000 type=2 glide=1 100->500 host=1024 segments=400 end=2133.3333 ms final tap=499.99902344 ms
+Glide fs=192000 type=4 glide=0 100->500 host=32 segments=1 end=0.1667 ms final tap=48.75000000 ms
+Glide fs=192000 type=4 glide=0 100->500 host=64 segments=1 end=0.3333 ms final tap=49.37500000 ms
+Glide fs=192000 type=4 glide=0 100->500 host=127 segments=1 end=0.6615 ms final tap=49.68503937 ms
+Glide fs=192000 type=4 glide=0 100->500 host=128 segments=1 end=0.6667 ms final tap=49.68750000 ms
+Glide fs=192000 type=4 glide=0 100->500 host=256 segments=1 end=1.3333 ms final tap=49.84375000 ms
+Glide fs=192000 type=4 glide=0 100->500 host=512 segments=1 end=2.6667 ms final tap=49.92187500 ms
+Glide fs=192000 type=4 glide=0 100->500 host=1024 segments=1 end=5.3333 ms final tap=49.96093750 ms
+Glide fs=192000 type=4 glide=1 100->500 host=32 segments=400 end=66.6667 ms final tap=49.99687500 ms
+Glide fs=192000 type=4 glide=1 100->500 host=64 segments=400 end=133.3333 ms final tap=49.99843750 ms
+Glide fs=192000 type=4 glide=1 100->500 host=127 segments=200 end=132.2917 ms final tap=49.99842520 ms
+Glide fs=192000 type=4 glide=1 100->500 host=128 segments=200 end=133.3333 ms final tap=49.99843750 ms
+Glide fs=192000 type=4 glide=1 100->500 host=256 segments=100 end=133.3333 ms final tap=49.99843750 ms
+Glide fs=192000 type=4 glide=1 100->500 host=512 segments=45 end=120.0000 ms final tap=49.99921875 ms
+Glide fs=192000 type=4 glide=1 100->500 host=1024 segments=23 end=122.6667 ms final tap=49.99960938 ms

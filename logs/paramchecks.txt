@@ -1,0 +1,41 @@
+Headless, 48 kHz, 64 samples. Effect IDs 60 to 70. Isolated settings, no GUI.
+
+VST2, normalized values. Defaults, host metadata, readback and text checks.
+  60  Delay Type              0..4   default=  0 ok metadata=ok read=5/5 text=5/5
+  61  Delay Time              1..999 default=200 ok metadata=ok read=999/999 text=999/999
+  62  Delay Level             0..100 default= 65 ok metadata=ok read=101/101 text=101/101
+  63  Delay Mod Level         0..100 default=  0 ok metadata=ok read=101/101 text=101/101
+  64  Delay Mod Frequency     1..999 default= 40 ok metadata=ok read=999/999 text=999/999
+  65  Reverb                  0..1   default=  0 ok metadata=ok read=2/2 text=2/2
+  66  Reverb Time             1..500 default=150 ok metadata=ok read=500/500 text=500/500
+  67  Reverb Balance          0..100 default= 20 ok metadata=ok read=101/101 text=101/101
+  68  Distortion              0..2   default=  0 ok metadata=ok read=3/3 text=3/3
+  69  Distortion Pos Level  -20..20  default= 10 ok metadata=ok read=41/41 text=41/41
+  70  Distortion Neg Level  -20..20  default= 10 ok metadata=ok read=41/41 text=41/41
+VST2 totals: metadata=11/11 defaults=11/11 read=2893/2893 text=2893/2893 unintended FX changes=0
+VST2 fresh state: 999 mixed snapshots, before process 10989/10989, after process 10989/10989, byte-equal re-saves 999/999
+  After process by ID (each /999): 60=999 61=999 62=999 63=999 64=999 65=999 66=999 67=999 68=999 69=999 70=999
+VST2 factory FX: 792 checks, 0 outside host range, 0 changed readback or display on reload
+VST2 preferences (host buffer, clip, glide, DC both polarities): start=8/8 protected from host=8/8 retained across reload of opposite state=8/8
+Headless, 48 kHz, 64 samples. Effect IDs 60 to 70. Isolated settings, no GUI.
+
+CLAP, plain values. Defaults, host metadata, readback and text checks.
+  60  Delay Type              0..4   default=  0 ok metadata=ok read=5/5 text=5/5 flush=5/5
+  61  Delay Time              1..999 default=200 ok metadata=ok read=999/999 text=999/999 flush=999/999
+  62  Delay Level             0..100 default= 65 ok metadata=ok read=101/101 text=101/101 flush=101/101
+  63  Delay Mod Level         0..100 default=  0 ok metadata=ok read=101/101 text=101/101 flush=101/101
+  64  Delay Mod Frequency     1..999 default= 40 ok metadata=ok read=999/999 text=999/999 flush=999/999
+  65  Reverb                  0..1   default=  0 ok metadata=ok read=2/2 text=2/2 flush=2/2
+  66  Reverb Time             1..500 default=150 ok metadata=ok read=500/500 text=500/500 flush=500/500
+  67  Reverb Balance          0..100 default= 20 ok metadata=ok read=101/101 text=101/101 flush=101/101
+  68  Distortion              0..2   default=  0 ok metadata=ok read=3/3 text=3/3 flush=3/3
+  69  Distortion Pos Level  -20..20  default= 10 ok metadata=ok read=41/41 text=41/41 flush=41/41
+  70  Distortion Neg Level  -20..20  default= 10 ok metadata=ok read=41/41 text=41/41 flush=41/41
+CLAP totals: metadata=11/11 defaults=11/11 read=2893/2893 text=2893/2893 unintended FX changes=0 flush=2893/2893
+CLAP fresh state: 999 mixed snapshots, before process 10989/10989, after process 10989/10989, byte-equal re-saves 999/999
+  After process by ID (each /999): 60=999 61=999 62=999 63=999 64=999 65=999 66=999 67=999 68=999 69=999 70=999
+CLAP factory FX: 792 checks, 0 outside host range, 0 changed readback or display on reload
+[host] latency changed
+[host] latency changed
+CLAP preferences (host buffer, clip, glide, DC both polarities): start=8/8 protected from host=8/8 retained across reload of opposite state=8/8
+  CLAP accepted unknown text on 0/11 FX parameters

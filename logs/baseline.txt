@@ -1,0 +1,5 @@
+vst2_48000.wav: OK
+vst2_44100.wav: OK
+regress_0.raw: OK
+regress_1.raw: OK
+regress_2.raw: OK

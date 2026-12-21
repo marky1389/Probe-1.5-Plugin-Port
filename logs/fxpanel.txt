@@ -1,0 +1,31 @@
+Production Gui + VST2 adapter, 1x software rendering. FX x=702. No native window.
+PASS LCD 60 delay_type          0..  4 up=5 down=5 unique_displays=5 menus=5 gestures=10/10 invalid_callbacks=0
+PASS LCD 61 delay_time          1..999 up=999 down=999 unique_displays=999 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LCD 62 delay_level         0..100 up=101 down=101 unique_displays=101 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LCD 63 delay_mod_level     0..100 up=101 down=101 unique_displays=101 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LCD 64 delay_mod_freq      1..999 up=999 down=999 unique_displays=999 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LCD 65 reverb_on           0..  1 up=2 down=2 unique_displays=2 menus=2 gestures=7/7 invalid_callbacks=0
+PASS LCD 66 reverb_time         1..500 up=500 down=500 unique_displays=500 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LCD 67 reverb_level        0..100 up=101 down=101 unique_displays=101 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LCD 68 dist_type           0..  2 up=3 down=3 unique_displays=3 menus=3 gestures=8/8 invalid_callbacks=0
+PASS LCD 69 dist_pos          -20.. 20 up=41 down=41 unique_displays=41 menus=7 gestures=12/12 invalid_callbacks=0
+PASS LCD 70 dist_neg          -20.. 20 up=41 down=41 unique_displays=41 menus=7 gestures=12/12 invalid_callbacks=0
+PASS LED 60 delay_type          0..  4 up=5 down=5 unique_displays=5 menus=5 gestures=10/10 invalid_callbacks=0
+PASS LED 61 delay_time          1..999 up=999 down=999 unique_displays=999 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LED 62 delay_level         0..100 up=101 down=101 unique_displays=101 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LED 63 delay_mod_level     0..100 up=101 down=101 unique_displays=101 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LED 64 delay_mod_freq      1..999 up=999 down=999 unique_displays=999 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LED 65 reverb_on           0..  1 up=2 down=2 unique_displays=2 menus=2 gestures=7/7 invalid_callbacks=0
+PASS LED 66 reverb_time         1..500 up=500 down=500 unique_displays=500 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LED 67 reverb_level        0..100 up=101 down=101 unique_displays=101 menus=6 gestures=11/11 invalid_callbacks=0
+PASS LED 68 dist_type           0..  2 up=3 down=3 unique_displays=3 menus=3 gestures=8/8 invalid_callbacks=0
+PASS LED 69 dist_pos          -20.. 20 up=41 down=41 unique_displays=41 menus=7 gestures=12/12 invalid_callbacks=0
+PASS LED 70 dist_neg          -20.. 20 up=41 down=41 unique_displays=41 menus=7 gestures=12/12 invalid_callbacks=0
+PASS delay calculator mode 2, 120 BPM, raw TIME 500 expected 500
+PASS delay calculator mode 4, 120 BPM, raw TIME 625 expected 625
+PASS PARM low_latency toggled both ways, preference notifications=2 host writes=0
+PASS PARM output_clip toggled both ways, preference notifications=2 host writes=0
+PASS PARM delay_glide toggled both ways, preference notifications=2 host writes=0
+PASS PARM dc_block toggled both ways, preference notifications=2 host writes=0
+Summary: 22 controls x modes, 5786 values per direction across both modes, 120 menu selections. Basic panel/PARM failures=0.
+Separate findings: post-gesture host value lost on 0/11 controls (LCD). Black spin bitmap on 0/44 forced repaints at 2 s (LCD+LED), 0/44 showed it on GUI-requested repaints during hold.

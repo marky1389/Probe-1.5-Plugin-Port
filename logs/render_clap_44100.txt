@@ -1,0 +1,69 @@
+[host] PROBE 1.5 latency 0 params 135
+[script 0] quiet
+[script 0] program 8
+[host] program 8 ok
+[script 0] render 20
+[script 1024] midi 90 30 64
+[script 1024] render 300
+[script 14336] midi 90 37 50
+[script 14336] render 250
+[script 25600] midi b0 01 50
+[script 25600] midi e0 00 50
+[script 25600] render 300
+[script 38912] midi 80 30 00
+[script 38912] midi 80 37 00
+[script 38912] render 600
+[script 65536] program 31
+[host] program 31 ok
+[script 65536] render 20
+[script 66560] midi 90 3c 70
+[script 66560] midi 90 40 60
+[script 66560] midi 90 43 58
+[script 66560] render 700
+[script 97536] midi b0 40 7f
+[script 97536] midi 80 3c 00
+[script 97536] midi 80 40 00
+[script 97536] midi 80 43 00
+[script 97536] render 300
+[script 110848] midi b0 40 00
+[script 110848] render 900
+[script 150784] program 49
+[host] program 49 ok
+[script 150784] render 20
+[script 151808] midi 90 2b 7f
+[script 151808] render 500
+[script 174080] midi e0 7f 7f
+[script 174080] render 300
+[script 187392] midi 80 2b 00
+[script 187392] render 700
+[script 218368] program 18
+[host] program 18 ok
+[script 218368] render 20
+[script 219392] midi 90 34 64
+[script 219392] render 600
+[script 246016] midi 80 34 00
+[script 246016] render 800
+[script 281344] program 61
+[host] program 61 ok
+[script 281344] render 20
+[script 282368] midi 90 3c 50
+[script 282368] midi 90 43 50
+[script 282368] render 1200
+[script 335360] midi 80 3c 00
+[script 335360] midi 80 43 00
+[script 335360] render 1500
+[script 401664] param 122 1
+[script 401664] program 10
+[host] program 10 ok
+[script 401664] render 20
+[script 402688] midi 90 48 64
+[script 402688] render 100
+[script 407296] midi 80 48 00
+[script 407296] midi 90 4c 64
+[script 407296] render 100
+[script 411904] midi 80 4c 00
+[script 411904] midi 90 4f 64
+[script 411904] render 100
+[script 416512] midi 80 4f 00
+[script 416512] render 1500
+[host] wrote 482816 frames

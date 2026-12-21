@@ -1,0 +1,90 @@
+screen backing scale 1.0
+editor rect before opening: 789 x 466
+[dpf] createNextWindow 789 466 1.000000
+[host] size window 1182 x 698
+editor rect after opening: 1182 x 698
+[gl] Apple Inc. | Apple Software Renderer | 2.1 APPLE-21.1.1 | viewport 1182 x 698, window 1182 x 698, scale 1.00
+capture 1: window 1182 x 726 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-1.png
+capture 1: OpenGL frame 1182 x 698, 97.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-1-gl.png
+left click at 1072, 683
+capture 2: window 1182 x 726 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-2.png
+capture 2: 10.58 % of the panel differs from capture 1
+capture 2: OpenGL frame 1182 x 698, 97.2 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-2-gl.png
+left click at 1023, 623
+capture 3: window 1182 x 726 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-3.png
+capture 3: 50.99 % of the panel differs from capture 1
+capture 3: OpenGL frame 1182 x 698, 93.9 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-3-gl.png
+left click at 1072, 683
+[host] size window 789 x 466
+left click at 1023, 445
+capture 4: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-4.png
+capture 4: OpenGL frame 789 x 466, 94.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-4-gl.png
+left click at 716, 456
+left click at 683, 416
+capture 5: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-5.png
+capture 5: OpenGL frame 789 x 466, 94.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-5-gl.png
+left click at 716, 456
+left click at 683, 416
+left click at 716, 456
+[host] size window 986 x 582
+left click at 683, 313
+capture 6: window 986 x 610 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-6.png
+capture 6: OpenGL frame 986 x 582, 94.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-6-gl.png
+left click at 894, 570
+left click at 853, 520
+capture 7: window 986 x 610 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-7.png
+capture 7: OpenGL frame 986 x 582, 97.4 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-7-gl.png
+left click at 894, 570
+left click at 853, 520
+left click at 894, 570
+[host] size window 1184 x 699
+left click at 853, 411
+capture 8: window 1184 x 727 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-8.png
+capture 8: OpenGL frame 1184 x 699, 94.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-8-gl.png
+left click at 1074, 684
+left click at 1024, 624
+capture 9: window 1184 x 727 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-9.png
+capture 9: OpenGL frame 1184 x 699, 96.1 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-9-gl.png
+left click at 1074, 684
+left click at 1024, 624
+left click at 1074, 684
+[host] size window 1381 x 816
+left click at 1024, 518
+capture 10: window 1381 x 844 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-10.png
+capture 10: OpenGL frame 1381 x 816, 94.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-10-gl.png
+left click at 1253, 798
+left click at 1195, 728
+capture 11: window 1381 x 844 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-11.png
+capture 11: OpenGL frame 1381 x 816, 96.5 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-11-gl.png
+left click at 1253, 798
+left click at 1195, 728
+left click at 1253, 798
+[host] size window 1578 x 932
+left click at 1195, 632
+capture 12: window 1578 x 960 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-12.png
+capture 12: OpenGL frame 1578 x 932, 94.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-12-gl.png
+left click at 1432, 912
+left click at 1366, 832
+capture 13: window 1578 x 960 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-13.png
+capture 13: OpenGL frame 1578 x 932, 94.3 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-13-gl.png
+left click at 1432, 912
+[host] size window 986 x 582
+left click at 1366, 626
+left click at 894, 570
+left click at 853, 520
+[dpf] createNextWindow 789 466 1.000000
+[host] size window 986 x 582
+[gl] Apple Inc. | Apple Software Renderer | 2.1 APPLE-21.1.1 | viewport 986 x 582, window 986 x 582, scale 1.00
+capture 14: window 986 x 610 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-14.png
+capture 14: OpenGL frame 986 x 582, 94.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-14-gl.png
+left click at 894, 570
+left click at 853, 520
+capture 15: window 986 x 610 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-15.png
+capture 15: OpenGL frame 986 x 582, 97.4 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/tmpz5tkxcnd/panel-15-gl.png
+done, 0 capture failures
+1182x698 vector frame matched every displayed RGB sample
+986x582 vector frame matched every displayed RGB sample
+1184x699 vector frame matched every displayed RGB sample
+1381x816 vector frame matched every displayed RGB sample
+1578x932 vector frame matched every displayed RGB sample
+100% unchanged. 125% and the filter preference survived reopening.

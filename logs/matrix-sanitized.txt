@@ -1,0 +1,51 @@
+PASS  Fresh editor keeps matrix disabled.
+PASS  PARM enables MATRIX and requests UI preference save without parameter writes.
+PASS  Six-column matrix leaves its panel toggle accessible.
+PASS  PARM panning updates the host parameter and panel.
+PASS  Ten-column matrix leaves its panel toggle accessible.
+PASS  Wide matrix closes via caption X.
+PASS  Disabling the matrix closes it and leaves panning enabled.
+PASS  Left SOURCE menu and right VIA menu selection.
+PASS  Clicking a destination dismisses the menu and immediately sets that destination.
+PASS  Bipolar drag reaches both extremes in one gesture.
+PASS  Zero-amount warning should clear when the user drags to +100.
+PASS  Right-click zero, wheel +5 then Shift-wheel -1.
+PASS  Amount midpoint is zero.
+INFO  Clicking the drawn AMOUNT centre line sets +0. Right-click sets exact zero.
+PASS  Wheel notches share one gesture.
+INFO  Five matrix AMOUNT wheel notches emitted 1 separate gestures.
+PASS  Wheel during amount drag must avoid nested edit gestures on the same parameter.
+INFO  Verified 40/40 upper destination cells, including all 16 PAN switches.
+PASS  Every upper switch addresses the expected parameter, both directions, with paired gestures.
+PASS  Disabling and restoring VCO panning preserves hidden PAN 2.
+PASS  Matrix PAN 2 lights the LINKS PAN LED. Panel click clears it.
+PASS  LINKS edits appear in matrix, including source, filter and master PAN.
+PASS  Host changes update amount and extinguish the corresponding matrix cell.
+PASS  Overview creates a +50 link and reuses that source for another target.
+PASS  Removing one target leaves unrelated targets intact.
+INFO  After adding and removing four distinct routes, overview reports full=1 with zero connected destinations.
+PASS  Opening stacked route menu keeps both routes.
+INFO  Clicking one stacked overview cell removed 0 destinations.
+PASS  Hidden PAN assignment reserves the original row.
+INFO  Reusing a row while panning is disabled, then enabling it, leaves LFO II -> VCF I=0 PAN 1=1.
+INFO  Init Link 4, source=0, VIA=CTL1, amount=+50 -> VCO I. Controller 0 vs 127 changes 16382/16384 stereo values.
+PASS  Source None can still produce controller-driven modulation.
+INFO  Requested LFO II -> VCF II. Old CTL1 -> VCO I switch=1, new source=0, VIA=1.
+PASS  Overview must preserve an existing MIDI-only route when allocating a new source.
+INFO  Init Link 4, source=0, VIA=AFTO, amount=+50 -> VCO I. Controller 0 vs 127 changes 16382/16384 stereo values.
+PASS  Source None can still produce controller-driven modulation.
+INFO  Requested LFO II -> VCF II. Old AFTO -> VCO I switch=1, new source=0, VIA=3.
+PASS  Overview must preserve an existing MIDI-only route when allocating a new source.
+INFO  Factory MIDI-only route: atmosphere, link 3. Add LFO I -> VCO I, reuses this link=0, original destinations erased=0.
+INFO  Factory MIDI-only route: micro vcf ctrl1, link 2. Add LFO I -> VCO I, reuses this link=0, original destinations erased=0.
+INFO  Factory MIDI-only route: moog 2 afterT ctrl1, link 3. Add LFO II -> VCO I, reuses this link=0, original destinations erased=0.
+INFO  Factory MIDI-only route: moog 3 afterT ctrl1, link 4. Add LFO II -> VCO I, reuses this link=0, original destinations erased=0.
+INFO  Factory MIDI-only route: strings afterT, link 2. Add LFO II -> VCO I, reuses this link=0, original destinations erased=0.
+INFO  Factory MIDI-only route: synth 3 classic, link 3. Add LFO I -> VCO I, reuses this link=0, original destinations erased=0.
+PASS  Preserve all six factory MIDI links.
+INFO  72 factory patches decoded, 6 nonzero MIDI-only routes with a standard destination, 0 reused.
+INFO  Init + VCO III ring with VIA None to VCO III and all four PAN cells: 0/16384 changes. Adding VCO I: 16382/16384.
+PASS  Reference behavior: VCO III ring does not feed VCO III or pan, but feeds VCO I.
+INFO  Two overlapping links for +60 via CTL1 plus -60 via VELO on LFO I -> VCO I. CC1 sweep endpoints differ at 16382/16384 values.
+PASS  The raw sum of amounts does not represent the effective modulation with different VIA settings.
+Matrix checks: 31 passed, 0 failed expectations.

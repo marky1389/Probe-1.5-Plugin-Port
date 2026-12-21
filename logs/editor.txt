@@ -1,0 +1,12 @@
+PASS keyboard (normal release) note-on=1 note-off=1 pitch=8192 CC1=0
+PASS wheel (normal release) open gestures=0
+PASS drag (normal release) open gestures=0
+PASS keyboard (editor closes mid-gesture) note-on=1 note-off=1 pitch=8192 CC1=0
+PASS wheel (editor closes mid-gesture) open gestures=0
+PASS drag (editor closes mid-gesture) open gestures=0
+PASS VCO I Level (headless VST2 adapter) wheel=984 host=132 settled=132 panel=132 UI writes=1
+PASS Cowbell -> Tab 1 -> sample, state restore=1 name=gm-set\Cowbell.wav frames=6816 -> 6816
+PASS Ctrl/Cmd+P1 at step 100, step 99 P2 -> P2, step 100 P1
+PASS P1 click ends on P2, note on P1=1 P2=1 (P2 should remain)
+Lookup only, /custom/Hand Clap.wav matches gm-set\Hand Clap.wav
+Headless editor, 0 failed expectations

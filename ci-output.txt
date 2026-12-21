@@ -1,0 +1,147 @@
+::group::bundles
+bundle PROBE.vst3: PASS - arm64, signed, Info.plist valid
+bundle PROBE.vst: PASS - arm64, signed, Info.plist valid
+bundle PROBE.clap: PASS - arm64, signed, Info.plist valid
+no FMA in engine code: PASS
+::endgroup::
+::group::renders
+VST2 vs CLAP 48000: identical (1048576 samples, peak 0.7406, sha256 cdc27a544651b9fa)
+VST2 render = CLAP render (48000 Hz): PASS - identical (1048576 samples, peak 0.7406, sha256 cdc27a544651b9fa)
+VST2 vs CLAP 44100: identical (965632 samples, peak 0.7370, sha256 dfe9de22613c7f79)
+VST2 render = CLAP render (44100 Hz): PASS - identical (965632 samples, peak 0.7370, sha256 dfe9de22613c7f79)
+ffe0f650f3e2fc521ed7bebe586c8b7695d72a302c4b563aad62649ac3874a53  vst2_48000.wav
+3aea2d218ac5025a789d662f2b702ad089662e42ae00804c8476784bc02e73c9  vst2_44100.wav
+be280803346f8e9c5283790ae010e230311cb3b202785cb4505219b8186f81da  regress_0.raw
+be280803346f8e9c5283790ae010e230311cb3b202785cb4505219b8186f81da  regress_1.raw
+be280803346f8e9c5283790ae010e230311cb3b202785cb4505219b8186f81da  regress_2.raw
+vst2_48000.wav = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+vst2_44100.wav = Linux x86-64 build: PASS - bit-identical
+regress_0.raw = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+regress_1.raw = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+regress_2.raw = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+VST2 state saved and restored: PASS - 5552 bytes, identical after the round trip
+::endgroup::
+::group::editor
+screen backing scale 1.0
+editor rect before opening: 789 x 466
+[dpf] createNextWindow 789 466 1.000000
+editor rect after opening: 789 x 466
+NSView frame 0,0 789 x 466
+  DGL_1797884220_PuglWrapperView frame 0,0 789 x 466
+    DGL_1797884220_PuglOpenGLView frame 0,0 789 x 466
+      OpenGL view: pixel format yes, context yes, best resolution 1
+capture 1: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-1.png
+left click at 678, 341
+capture 2: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-2.png
+capture 2: 96.82 % of the panel differs from capture 1
+left click at 394, 411
+control click at 100, 160
+capture 3: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-3.png
+capture 3: 4.79 % of the panel differs from capture 1
+left click at 150, 265
+capture 4: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-4.png
+capture 4: 96.43 % of the panel differs from capture 1
+left click at 400, 200
+capture 5: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-5.png
+capture 5: 0.00 % of the panel differs from capture 1
+done, 0 capture failures
+editor in a VST2 host window: PASS - opened at 789 x 466, closed cleanly
+PARM opens the Parameters dialog: PASS - 96.82 % of the window changed
+Control-click on the panel opens its menu: PASS - 4.79 % changed
+About PROBE... shows the splash screen: PASS - 96.43 % changed
+the panel is back after About closes: PASS - 0.00 % differs
+screen backing scale 1.0
+editor rect before opening: 789 x 466
+[dpf] createNextWindow 789 466 1.000000
+editor rect after opening: 789 x 466
+[gl] Apple Inc. | Apple Software Renderer | 2.1 APPLE-21.1.1 | viewport 789 x 466, window 789 x 466, scale 1.00
+NSView frame 0,0 789 x 466
+  DGL_1797884220_PuglWrapperView frame 0,0 789 x 466
+    DGL_1797884220_PuglOpenGLView frame 0,0 789 x 466
+      OpenGL view: pixel format yes, context yes, best resolution 1
+capture 1: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-1.png
+capture 1: OpenGL frame 789 x 466, 94.2 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-1-gl.png
+left click at 678, 341
+capture 2: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-2.png
+capture 2: 96.82 % of the panel differs from capture 1
+capture 2: OpenGL frame 789 x 466, 95.1 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-2-gl.png
+left click at 394, 411
+control click at 100, 160
+capture 3: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-3.png
+capture 3: 4.79 % of the panel differs from capture 1
+capture 3: OpenGL frame 789 x 466, 94.0 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-3-gl.png
+left click at 150, 265
+capture 4: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-4.png
+capture 4: 96.43 % of the panel differs from capture 1
+capture 4: OpenGL frame 789 x 466, 67.5 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-4-gl.png
+left click at 400, 200
+capture 5: window 789 x 494 -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-5.png
+capture 5: 0.00 % of the panel differs from capture 1
+capture 5: OpenGL frame 789 x 466, 94.2 % non-black -> /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/renders/editor-test-5-gl.png
+done, 0 capture failures
+editor draws the panel (OpenGL read-back): PASS - 94.2 % of the frame drawn; [gl] Apple Inc. | Apple Software Renderer | 2.1 APPLE-21.1.1 | viewport 789 x 466, window 789 x 466, scale 1.00
+Vector editor and window transitions: PASS - native reference screens and five zoom levels
+Smart pixel scaling and zoom recall: PASS - 100%, 125%, 149.8%, 150%, 175%, 200%
+::endgroup::
+::group::clap-validator
+[2m│[0m [2m┌[0m[2m─[0m [1mtransport-fuzz[0m
+[2m│[0m [2m│[0m Performs audio processing while randomly changing the transport
+[2m│[0m [2m│[0m state on every block. The plugin passes the test if it doesn't
+[2m│[0m [2m│[0m produce any infinite or NaN values, and doesn't crash.
+[2m│[0m [2m└[0m[2m─[0m[2m─[0m [32mPASSED[0m [2m─[0m [2m8ms[0m
+[2m│[0m 
+[2m│[0m [2m┌[0m[2m─[0m [1mtransport-fuzz-sample-accurate[0m
+[2m│[0m [2m│[0m Same as 'transport-fuzz', but this time the test sends
+[2m│[0m [2m│[0m 'clap_event_transport' events in sample-accurate fashion while
+[2m│[0m [2m│[0m processing audio, generating them at fixed intervals (1, 100, 1000
+[2m│[0m [2m│[0m samples). The plugin passes the test if it doesn't produce any
+[2m│[0m [2m│[0m infinite or NaN values, and doesn't crash.
+[2m│[0m [2m└[0m[2m─[0m[2m─[0m [32mPASSED[0m [2m─[0m [2m11ms[0m
+[2m└[0m[2m─[0m[2m─[0m 37 tests
+44 tests run, [1;32m34[0m passed, [1;31m0[0m failed, [1;33m0[0m warnings, [1m10[0m skipped
+clap-validator: PASS - 44 tests run, [1;32m34[0m passed, [1;31m0[0m failed, [1;33m0[0m warnings, [1m10[0m skipped
+::endgroup::
+::group::pluginval
+
+Time taken to run test: 0
+[dpf] DPF warning: asked to delete component while audio processor still active (refcount 1)
+[dpf] DPF warning: asked to delete component while edit controller still active (refcount 1)
+
+Time taken to run all tests: 2 mins 1 sec
+Completed tests in pluginval / Plugin info
+SUCCESS
+pluginval PROBE.vst3 (strictness 10, with editor, 3 rounds): PASS
+::endgroup::
+::group::Steinberg VST3 validator
+Result: 537 tests passed, 0 tests failed
+VST3 validator -e: PASS - Result: 537 tests passed, 0 tests failed
+::endgroup::
+::group::PROBE regression suite
+Mac audio references, recall, MIDI, automation, effects, matrix and sanitizers: PASS
+::endgroup::
+
+== summary
+bundle PROBE.vst3: PASS - arm64, signed, Info.plist valid
+bundle PROBE.vst: PASS - arm64, signed, Info.plist valid
+bundle PROBE.clap: PASS - arm64, signed, Info.plist valid
+no FMA in engine code: PASS
+VST2 render = CLAP render (48000 Hz): PASS - identical (1048576 samples, peak 0.7406, sha256 cdc27a544651b9fa)
+VST2 render = CLAP render (44100 Hz): PASS - identical (965632 samples, peak 0.7370, sha256 dfe9de22613c7f79)
+vst2_48000.wav = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+vst2_44100.wav = Linux x86-64 build: PASS - bit-identical
+regress_0.raw = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+regress_1.raw = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+regress_2.raw = Linux x86-64 build: INFO - not bit-identical (compared in detail from the artifact)
+VST2 state saved and restored: PASS - 5552 bytes, identical after the round trip
+editor in a VST2 host window: PASS - opened at 789 x 466, closed cleanly
+PARM opens the Parameters dialog: PASS - 96.82 % of the window changed
+Control-click on the panel opens its menu: PASS - 4.79 % changed
+About PROBE... shows the splash screen: PASS - 96.43 % changed
+the panel is back after About closes: PASS - 0.00 % differs
+editor draws the panel (OpenGL read-back): PASS - 94.2 % of the frame drawn; [gl] Apple Inc. | Apple Software Renderer | 2.1 APPLE-21.1.1 | viewport 789 x 466, window 789 x 466, scale 1.00
+Vector editor and window transitions: PASS - native reference screens and five zoom levels
+Smart pixel scaling and zoom recall: PASS - 100%, 125%, 149.8%, 150%, 175%, 200%
+clap-validator: PASS - 44 tests run, [1;32m34[0m passed, [1;31m0[0m failed, [1;33m0[0m warnings, [1m10[0m skipped
+pluginval PROBE.vst3 (strictness 10, with editor, 3 rounds): PASS
+VST3 validator -e: PASS - Result: 537 tests passed, 0 tests failed
+Mac audio references, recall, MIDI, automation, effects, matrix and sanitizers: PASS

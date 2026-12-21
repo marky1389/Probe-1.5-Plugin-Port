@@ -1,0 +1,21 @@
+bin/PROBE.vst3/Contents/MacOS/PROBE: OK
+bin/PROBE.vst/Contents/MacOS/PROBE: OK
+bin/PROBE.clap/Contents/MacOS/PROBE: OK
+/Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/package/components.plist: OK
+pkgbuild: Reading components from /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/package/components.plist
+pkgbuild: Adding component at Library/Audio/Plug-Ins/VST3/PROBE.vst3
+pkgbuild: Adding component at Library/Audio/Plug-Ins/VST/PROBE.vst
+pkgbuild: Wrote package to /Users/runner/work/Probe-1.5-Plugin-Port/Probe-1.5-Plugin-Port/out/package/PROBE 1.5 for Mac/Install PROBE.pkg
+26
+./Library/Audio/Plug-Ins/VST3/PROBE.vst3/Contents/MacOS/PROBE
+./Library/Audio/Plug-Ins/VST/PROBE.vst/Contents/MacOS/PROBE
+installer: PASS - PROBE.vst3 and PROBE.vst in /Library/Audio/Plug-Ins, signatures valid
+total 52768
+drwxr-xr-x   8 runner  staff       256 Dec 21 20:25 .
+drwxr-xr-x  31 runner  staff       992 Dec 21 20:25 ..
+-rw-r--r--   1 runner  staff       752 Dec 21 20:25 components.plist
+-rw-r--r--   1 runner  staff       117 Dec 21 20:25 installer.txt
+-rw-r--r--   1 runner  staff      1300 Dec 21 20:25 payload.txt
+drwxr-xr-x   3 runner  staff        96 Dec 21 20:25 pkgroot
+drwxr-xr-x   9 runner  staff       288 Dec 21 20:25 PROBE 1.5 for Mac
+-rw-r--r--   1 runner  staff  27001775 Dec 21 20:25 PROBE-1.5-CLv10-Mac.zip

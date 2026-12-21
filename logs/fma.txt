@@ -1,0 +1,8 @@
+build/PROBE/Params.cpp.o 0
+build/PROBE/ProbePlugin.cpp.o 0
+build/src/engine/patch.cpp.o 0
+build/src/engine/dsp.cpp.o 0
+build/src/engine/tables.cpp.o 0
+build/src/engine/sequence.cpp.o 0
+build/src/engine/synth.cpp.o 0
+build/src/engine/seqplay.cpp.o 0

@@ -1,0 +1,169 @@
+44100 Init 256 vs 32 first changed frame - max 0 rms 0
+44100 Init 256 vs 512 first changed frame - max 0 rms 0
+44100 Init 256 vs 4096 first changed frame - max 0 rms 0
+44100 ElecPiano 3 256 vs 32 first changed frame 16416 max 0.036258332 rms 0.0034606492
+44100 ElecPiano 3 256 vs 512 first changed frame 16385 max 0.037665978 rms 0.0038484092
+44100 ElecPiano 3 256 vs 4096 first changed frame 16385 max 0.037665978 rms 0.0038484092
+44100 no delay/reverb 256 vs 32 first changed frame 16416 max 0.0064918827 rms 0.00046637708
+44100 no delay/reverb 256 vs 512 first changed frame 16385 max 0.0068098139 rms 0.00053690123
+44100 no delay/reverb 256 vs 4096 first changed frame 16385 max 0.0068098139 rms 0.00053690123
+44100 no pitch bend 256 vs 32 first changed frame 16416 max 0.036258332 rms 0.0034380459
+44100 no pitch bend 256 vs 512 first changed frame 16385 max 0.037665978 rms 0.003824256
+44100 no pitch bend 256 vs 4096 first changed frame 16385 max 0.037665978 rms 0.003824256
+48000 Init 256 vs 32 first changed frame - max 0 rms 0
+48000 Init 256 vs 512 first changed frame - max 0 rms 0
+48000 Init 256 vs 4096 first changed frame - max 0 rms 0
+48000 ElecPiano 3 256 vs 32 first changed frame 16397 max 0.031420745 rms 0.0030880604
+48000 ElecPiano 3 256 vs 512 first changed frame 16409 max 0.036716841 rms 0.0034690144
+48000 ElecPiano 3 256 vs 4096 first changed frame 16409 max 0.041175418 rms 0.0037981146
+48000 no delay/reverb 256 vs 32 first changed frame 16397 max 0.0066575338 rms 0.00055663579
+48000 no delay/reverb 256 vs 512 first changed frame 16409 max 0.0061404854 rms 0.00064303224
+48000 no delay/reverb 256 vs 4096 first changed frame 16409 max 0.0093826957 rms 0.00076020419
+48000 no pitch bend 256 vs 32 first changed frame 16397 max 0.031420745 rms 0.0030600988
+48000 no pitch bend 256 vs 512 first changed frame 16409 max 0.036716841 rms 0.0034377009
+48000 no pitch bend 256 vs 4096 first changed frame 16409 max 0.041175418 rms 0.0037678589
+96000 Init 256 vs 32 first changed frame - max 0 rms 0
+96000 Init 256 vs 512 first changed frame - max 0 rms 0
+96000 Init 256 vs 4096 first changed frame - max 0 rms 0
+96000 ElecPiano 3 256 vs 32 first changed frame 16416 max 0.025598794 rms 0.0027124211
+96000 ElecPiano 3 256 vs 512 first changed frame 16386 max 0.028918669 rms 0.0031007132
+96000 ElecPiano 3 256 vs 4096 first changed frame 16386 max 0.079858974 rms 0.0094391061
+96000 no delay/reverb 256 vs 32 first changed frame 16416 max 0.0037103943 rms 0.00042614522
+96000 no delay/reverb 256 vs 512 first changed frame 16386 max 0.0037807822 rms 0.00050670007
+96000 no delay/reverb 256 vs 4096 first changed frame 16386 max 0.011565933 rms 0.0013819673
+96000 no pitch bend 256 vs 32 first changed frame 16416 max 0.025598794 rms 0.002709377
+96000 no pitch bend 256 vs 512 first changed frame 16386 max 0.028918669 rms 0.0031013021
+96000 no pitch bend 256 vs 4096 first changed frame 16386 max 0.079858974 rms 0.0094590011
+192000 Init 256 vs 32 first changed frame - max 0 rms 0
+192000 Init 256 vs 512 first changed frame - max 0 rms 0
+192000 Init 256 vs 4096 first changed frame - max 0 rms 0
+192000 ElecPiano 3 256 vs 32 first changed frame 16512 max 0.0088847131 rms 0.0012386671
+192000 ElecPiano 3 256 vs 512 first changed frame 16640 max 0.011557288 rms 0.0015164696
+192000 ElecPiano 3 256 vs 4096 first changed frame 16408 max 0.051104136 rms 0.0099901199
+192000 no delay/reverb 256 vs 32 first changed frame 16512 max 0.0036246888 rms 0.00035373294
+192000 no delay/reverb 256 vs 512 first changed frame 16640 max 0.0035467194 rms 0.00040829608
+192000 no delay/reverb 256 vs 4096 first changed frame 16408 max 0.012541346 rms 0.0020788222
+192000 no pitch bend 256 vs 32 first changed frame 16512 max 0.0088571906 rms 0.0012366636
+192000 no pitch bend 256 vs 512 first changed frame 16640 max 0.011251085 rms 0.0015174718
+192000 no pitch bend 256 vs 4096 first changed frame 16408 max 0.051007882 rms 0.0099932837
+VST2 44100 program 1 max delta 0.36600324
+VST2 44100 program 2 max delta 0.6526694
+VST2 44100 program 3 max delta 0.44852398
+VST2 44100 program 4 max delta 0.0020626783
+VST2 44100 program 5 max delta 0.0020626783
+VST2 44100 program 8 max delta 0.00028401986
+VST2 44100 program 9 max delta 0.099135278
+VST2 44100 program 10 max delta 0.011500555
+VST2 44100 program 11 max delta 0.23602402
+VST2 44100 program 14 max delta 0.0029652566
+VST2 44100 program 15 max delta 0.37933624
+VST2 44100 program 16 max delta 0.5015621
+VST2 44100 program 17 max delta 0.035270389
+VST2 44100 program 18 max delta 0.5490924
+VST2 44100 program 20 max delta 0.60886121
+VST2 44100 program 21 max delta 1.1244233
+VST2 44100 program 22 max delta 0.45874004
+VST2 44100 program 25 max delta 0.21408909
+VST2 44100 program 26 max delta 0.5559493
+VST2 44100 program 28 max delta 0.39249881
+VST2 44100 program 29 max delta 0.0018299371
+VST2 44100 program 30 max delta 0.010985687
+VST2 44100 program 31 max delta 0.037665978
+VST2 44100 program 32 max delta 0.066176889
+VST2 44100 program 34 max delta 1.0313197
+VST2 44100 program 36 max delta 0.0067980066
+VST2 44100 program 40 max delta 0.36463194
+VST2 44100 program 41 max delta 0.046298351
+VST2 44100 program 44 max delta 0.0004208074
+VST2 44100 program 46 max delta 0.00010109833
+VST2 44100 program 47 max delta 0.31274979
+VST2 44100 program 48 max delta 0.56495962
+VST2 44100 program 49 max delta 0.15817675
+VST2 44100 program 51 max delta 0.018612694
+VST2 44100 program 52 max delta 0.059934849
+VST2 44100 program 53 max delta 0.37065619
+VST2 44100 program 54 max delta 0.0054799169
+VST2 44100 program 55 max delta 0.062446557
+VST2 44100 program 56 max delta 0.011410668
+VST2 44100 program 58 max delta 0.42063911
+VST2 44100 program 59 max delta 0.0010296144
+VST2 44100 program 61 max delta 0.097309127
+VST2 44100 program 62 max delta 0.017314732
+VST2 44100 program 63 max delta 0.40324252
+VST2 44100 program 64 max delta 0.0069898665
+VST2 44100 program 65 max delta 0.90800968
+VST2 44100 program 66 max delta 0.0011646025
+VST2 44100 program 67 max delta 0.10218979
+VST2 44100 program 69 max delta 0.054680425
+VST2 44100 program 70 max delta 0.0014728159
+VST2 44100 program 71 max delta 0.77136996
+VST2 summary 44100 fresh instances 256 vs 512: 51 of 72 differ [1, 2, 3, 4, 5, 8, 9, 10, 11, 14, 15, 16, 17, 18, 20, 21, 22, 25, 26, 28, 29, 30, 31, 32, 34, 36, 40, 41, 44, 46, 47, 48, 49, 51, 52, 53, 54, 55, 56, 58, 59, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71]
+VST2 48000 program 1 max delta 0.36706489
+VST2 48000 program 2 max delta 0.7065731
+VST2 48000 program 3 max delta 0.44345015
+VST2 48000 program 4 max delta 0.035060052
+VST2 48000 program 5 max delta 0.035060052
+VST2 48000 program 6 max delta 0.0085961819
+VST2 48000 program 7 max delta 0.052958064
+VST2 48000 program 8 max delta 0.028502755
+VST2 48000 program 9 max delta 0.09925301
+VST2 48000 program 10 max delta 0.063027892
+VST2 48000 program 11 max delta 0.2370051
+VST2 48000 program 12 max delta 0.0039160848
+VST2 48000 program 13 max delta 0.028154276
+VST2 48000 program 14 max delta 0.016208924
+VST2 48000 program 15 max delta 0.38678339
+VST2 48000 program 16 max delta 0.65521787
+VST2 48000 program 17 max delta 0.031020097
+VST2 48000 program 18 max delta 0.4420353
+VST2 48000 program 19 max delta 0.076636968
+VST2 48000 program 20 max delta 0.59041682
+VST2 48000 program 21 max delta 1.0373425
+VST2 48000 program 22 max delta 0.37450269
+VST2 48000 program 23 max delta 0.0040627737
+VST2 48000 program 24 max delta 0.010076821
+VST2 48000 program 25 max delta 0.35716537
+VST2 48000 program 26 max delta 0.53026631
+VST2 48000 program 27 max delta 0.013451144
+VST2 48000 program 28 max delta 0.36115834
+VST2 48000 program 29 max delta 0.0045521259
+VST2 48000 program 30 max delta 0.0096057067
+VST2 48000 program 31 max delta 0.036716841
+VST2 48000 program 32 max delta 0.055479273
+VST2 48000 program 33 max delta 0.0084388256
+VST2 48000 program 34 max delta 0.92090499
+VST2 48000 program 35 max delta 0.037145123
+VST2 48000 program 36 max delta 0.053487173
+VST2 48000 program 37 max delta 0.020673111
+VST2 48000 program 38 max delta 0.030926734
+VST2 48000 program 40 max delta 0.36721015
+VST2 48000 program 41 max delta 0.03807812
+VST2 48000 program 44 max delta 0.035713449
+VST2 48000 program 45 max delta 0.047975816
+VST2 48000 program 46 max delta 0.045093551
+VST2 48000 program 47 max delta 0.38328787
+VST2 48000 program 48 max delta 0.63190091
+VST2 48000 program 49 max delta 0.19058954
+VST2 48000 program 51 max delta 0.01491297
+VST2 48000 program 52 max delta 0.052695978
+VST2 48000 program 53 max delta 0.33256055
+VST2 48000 program 54 max delta 0.075500593
+VST2 48000 program 55 max delta 0.052366637
+VST2 48000 program 56 max delta 0.015310682
+VST2 48000 program 57 max delta 0.03614381
+VST2 48000 program 58 max delta 0.4217068
+VST2 48000 program 59 max delta 0.0039085746
+VST2 48000 program 60 max delta 0.01035706
+VST2 48000 program 61 max delta 0.10940644
+VST2 48000 program 62 max delta 0.014142903
+VST2 48000 program 63 max delta 0.4190852
+VST2 48000 program 64 max delta 0.014085457
+VST2 48000 program 65 max delta 0.89761475
+VST2 48000 program 66 max delta 0.11537245
+VST2 48000 program 67 max delta 0.10109911
+VST2 48000 program 68 max delta 0.0049181283
+VST2 48000 program 69 max delta 0.049375627
+VST2 48000 program 70 max delta 0.0093165487
+VST2 48000 program 71 max delta 0.57569464
+VST2 48000 program 72 max delta 0.0034387235
+VST2 summary 48000 fresh instances 256 vs 512: 68 of 72 differ [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 44, 45, 46, 47, 48, 49, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72]
