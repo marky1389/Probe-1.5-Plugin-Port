@@ -10,7 +10,7 @@ export CFLAGS="-arch $ARCH -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET ${CFLA
 export CXXFLAGS="-arch $ARCH -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET ${CXXFLAGS:-}"
 export LDFLAGS="-arch $ARCH -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET ${LDFLAGS:-}"
 
-make -C plugin -j"$(sysctl -n hw.ncpu)"
+make -C plugin -j"$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 
 # DPF's generic Info.plist gives the VST3, VST2 and CLAP bundles one identifier and version 1.0: give each
 # its own identifier and the plug-in's version
@@ -27,6 +27,8 @@ done
 
 # ad-hoc signatures: Apple Silicon runs no unsigned code, and the bundle seal covers Info.plist
 for b in bin/PROBE.vst3 bin/PROBE.vst bin/PROBE.clap; do
+    # Finder metadata on synced build folders can invalidate a fresh signature.
+    xattr -dr com.apple.FinderInfo "$b" 2>/dev/null || true
     codesign --force --sign - --timestamp=none "$b"
     codesign --verify --strict --verbose=1 "$b"
 done

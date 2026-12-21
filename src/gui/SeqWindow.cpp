@@ -100,6 +100,7 @@ void SequencerWindow::rebuild()
 void SequencerWindow::docReplaced()
 {
     editOpen = false;
+    captured = -1;
     drag = kDragNone;
     selTrack = std::max(0, std::min(seq::kTracks - 1, selTrack));
     syncControls();
@@ -110,7 +111,10 @@ void SequencerWindow::setStatus(const SeqStatus& s)
     const bool changed = s.mode != status.mode || s.running != status.running || s.pattern != status.pattern ||
                          s.queued != status.queued || s.step != status.step || s.songStep != status.songStep ||
                          s.hostTempo != status.hostTempo;
+    const int previous = pattern();
     status = s;
+    if (previous != pattern() && (drag == kDragNote || drag == kDragEditBars ||
+        drag == kDragEditCtrl || drag == kDragEditRoot)) drag = kDragNone;
     if (changed && open_) { syncControls(); gui->requestRepaint(); }
 }
 
@@ -303,11 +307,12 @@ void SequencerWindow::selectPattern(int p, bool ctrl)
             cur.reps = (int16_t)std::min(100, cur.reps + 1);
         } else {
             if (cur.pattern != 0) s++;
-            if (s + 1 > seq::kSongSteps) s = seq::kSongSteps - 1;
+            if (s > seq::kSongSteps || sg.song[s - 1].pattern != 0) {
+                gui->openMessage("SONG", "This step is occupied or the song is full.\nSelect an empty STEP to add a pattern.");
+                return;
+            }
             sg.song[s - 1].pattern = (int16_t)(p + 1);
             sg.song[s - 1].reps = 1;
-            sg.song[s].pattern = 0;                        // end of the song after it
-            sg.song[s].reps = 1;
         }
         doc->songStep = s;
         if (host) host->seqCommand(kSeqCmdSongStep, s);
@@ -327,17 +332,17 @@ void SequencerWindow::setType(int t, int type)
     type = std::max(0, std::min(seq::kTabs + 1, type));
     seq::Track& tr = doc->song.tracks[t];
     if (tr.type == type) return;
+    if (tr.type == 1) doc->sampleNames[t] = doc->names[t];
     tr.type = (int16_t)type;
     if (type == 1) {
-        if (!doc->samples[t]) {                               // a name that is one of the kits' samples
-            doc->samples[t] = builtinSampleFor(doc->names[t]);
-            doc->sampleFiles[t].reset();
-            doc->samplePaths[t].clear();
-        }
+        doc->names[t] = doc->sampleNames[t];
+        if (!doc->samples[t] && doc->samplePaths[t].empty())
+            doc->samples[t] = builtinSampleFor(doc->sampleNames[t]);
     } else if (type >= 2) {
         const int tab = type - 1;
         if (tab == 1) doc->names[t] = gui->patch.name + ".psf";
         else if (doc->tabLoaded[tab]) doc->names[t] = doc->tabs[tab].name + ".psf";
+        else doc->names[t].clear();
     }
     edited();
 }

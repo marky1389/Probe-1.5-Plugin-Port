@@ -4,18 +4,30 @@ This is a port of the softsynth Probe 1.5, to a plugin for modern daws.
 PROBE 1.5 (Synoptic, 1998) as a VST3 / VST2 / CLAP instrument for Windows and Linux, and as a VST3 / VST2
 instrument for macOS (Apple Silicon), built with [DPF](https://github.com/DISTRHO/DPF).
 
+## PROBE 1.5 CLv8 (1.5.8)
+
+This update fixes sequencer recall, MIDI releases under heavy traffic, pitch bend, automation and
+routing edits. The engine, factory data and parameter IDs are unchanged. The plug-in now caps
+over-range output at ±1 even when you disable the original ±0.99 clip. Full-scale audio can still
+be loud. See the [manual](docs/README.txt) and [changes](docs/CHANGELOG.md).
+
 ## Mac build
 
 Every push to `main` runs the workflow **Mac build (Apple Silicon)** (`.github/workflows/mac.yml`) on a
 GitHub-hosted Apple Silicon Mac. It builds `PROBE.vst3` and `PROBE.vst` (and a `PROBE.clap` for the
 checks), signs them ad hoc, checks the VST3 with pluginval and Steinberg's validator, the VST2 with test
 hosts (sound, state, the editor in a window), and compares the sound with the Linux x86-64 build.
-The results also go to the branch `mac-build`. Open the run under **Actions**:
+A successful build publishes the package and validation results to [mac-build](https://github.com/marky1389/Probe-1.5-Plugin-Port/tree/mac-build).
+**Actions** retains the diagnostic logs even when a check fails.
 
 - artifact **PROBE-mac**: the Mac package (`PROBE.vst3`, `PROBE.vst`, `Install PROBE.pkg` and the texts)
 - artifact **PROBE-mac-checks**: the build log, `summary.txt` and the logs of every check
 
 On a Mac with the Xcode command line tools, `tools/mac/build.sh` builds the same plug-ins into `bin/`.
+On Apple Silicon, run `bash tests/mac/run.sh` after building to check the sound against the five
+CLv7 Mac references and exercise project recall, MIDI, automation, the effects and the Matrix.
+The tests use private settings and save reports in `out/logs/`. The full `tools/mac/ci.sh` check
+also opens temporary editor windows and runs the format validators.
 
 ## Other systems
 

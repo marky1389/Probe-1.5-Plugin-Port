@@ -4,6 +4,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
+# The workflow collects diagnostics even on failure. Only package the checked binaries.
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    shasum -a 256 -c out/validated.sha256
+    for b in bin/PROBE.vst3 bin/PROBE.vst; do codesign --verify --strict "$b"; done
+fi
 REL=$(sed -n 's/.*kVersionName = "PROBE 1.5 \(CLv[0-9]*\)".*/\1/p' src/gui/Gui.h)
 VER=$(sed -n 's/.*d_version(\([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\1.\2.\3/p' plugin/ProbePlugin.hpp)
 NAME="PROBE 1.5 for Mac"
@@ -41,7 +46,7 @@ pkgutil --payload-files "$D/Install PROBE.pkg" > "$OUTP/payload.txt"
 grep -c . "$OUTP/payload.txt"; grep -E "MacOS/PROBE$" "$OUTP/payload.txt"
 
 # on the CI runner: install the package as a user would, and check what it put where
-if [ "${CI:-}" = "true" ]; then
+if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ "${RUNNER_ENVIRONMENT:-}" = "github-hosted" ]; then
     S="$ROOT/out/summary.txt"
     sudo rm -rf /Library/Audio/Plug-Ins/VST3/PROBE.vst3 /Library/Audio/Plug-Ins/VST/PROBE.vst
     if sudo installer -pkg "$D/Install PROBE.pkg" -target / > "$OUTP/installer.txt" 2>&1 \
@@ -51,6 +56,7 @@ if [ "${CI:-}" = "true" ]; then
         echo "installer: PASS - PROBE.vst3 and PROBE.vst in /Library/Audio/Plug-Ins, signatures valid" | tee -a "$S"
     else
         echo "installer: FAIL - see package-output.txt" | tee -a "$S"; cat "$OUTP/installer.txt"
+        exit 1
     fi
     sudo rm -rf /Library/Audio/Plug-Ins/VST3/PROBE.vst3 /Library/Audio/Plug-Ins/VST/PROBE.vst
 fi

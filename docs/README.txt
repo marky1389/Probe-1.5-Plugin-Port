@@ -1,4 +1,4 @@
-PROBE 1.5 CLv7 - plugin port of Synoptic's "PROBE The Virtual Analog Studio" (1998)
+PROBE 1.5 CLv8 - plugin port of Synoptic's "PROBE The Virtual Analog Studio" (1998)
 ================================================================================
 
 The synthesizer engine, sound format, control panel and step sequencer of ptvas-15.exe,
@@ -7,7 +7,7 @@ instrument for the Mac (Apple Silicon). The DSP was reverse engineered from the
 original code and checked against it sample by sample, and the panel is drawn from the
 original bitmaps with the original drawing routines, so it looks and sounds like the 1998
 program. README-PORTING.md describes how the port was made and verified, and
-CHANGELOG.md lists what changed in each release (PROBE 1.5 CLv1 ... CLv7).
+CHANGELOG.md lists what changed in each release (PROBE 1.5 CLv1 ... CLv8).
 
 Everything the plugin needs (the original wave and filter tables, factory sounds,
 harmonic sets, panel bitmaps and backgrounds, the 13 demo songs and the 85 samples of
@@ -167,11 +167,30 @@ Saving
   The sequence is saved with your project: the song, the sounds of tabs 2-8 and the
   samples loaded from .wav files (up to 48 MB in all; beyond that a sample is read again
   from its file when the project is opened). The built-in kit samples are stored by
-  name.
-  LOAD of a .psq file looks for its samples in the built-in kits, then next to the song
-  file (also in ..\Wave and Wave\ beside it), and for its sounds among the factory
-  sounds and in ..\Sound, so songs in the folder layout of PROBE 1.5 load completely.
-  Files that are not found are listed; assign them with a right-click on the track.
+  name. If a linked WAV is offline, its path survives the next save. Return the file to
+  that path and reopen the project, or right-click the track in SEQ to reassign it.
+
+  LOAD of a .psq checks unqualified names against the kits and factory sounds. For a
+  custom file, keep its path with the song. The loader also checks beside the .psq and
+  in the usual Wave and Sound folders. The bundled demos use the factory library.
+  When several tracks use the same synth tab, replacing its sound affects all of them.
+  PROBE lists those tracks before the change. If all tabs are in use, choose a tab first.
+
+  When saving, enter the extension as well if you intend to replace an existing file.
+  If PROBE adds an extension for you, it will leave an existing file at that name alone.
+
+Delay timing
+------------
+  TIME sets a nominal delay. Long uses milliseconds and Short uses tenths of a
+  millisecond. TIME 250 means 250 ms in Long and 25 ms in Short. MOD FREQ counts
+  cycles per minute independently of the host tempo.
+  With control menus enabled, turn the delay on and right-click TIME. When host tempo
+  is available, the menu lists divisions that fit. At 120 BPM, 1/4 sets Long to 500.
+  This writes TIME once. Later tempo changes leave it alone.
+  For repeatable echoes, enable delay before the phrase and keep event positions,
+  sample rate and buffer size consistent through export. At 48 kHz, a new Long delay
+  set to 250 with a 256-frame ramp measures about 249 ms. A note one frame after
+  enabling the delay can extend the first echo to 1,104 ms. This is legacy behaviour.
 
 
 POLY (GENERAL panel, the button that was CV IN)
@@ -217,13 +236,12 @@ PARM (preferences)
   - Follow host buffer (on by default): the control blocks follow the host's buffer and
     PROBE adds no latency. Off: the original's fixed 512-sample block timing, with one
     block of latency reported to the host (see Latency).
-  - Original output clip (on by default): the 1998 program's +/-0.99 limit.
-  - Smooth delay time changes (on by default): when the delay TIME jumps by a large
-    amount (DAW automation, fast drags), the delay reaches the new time at up to 4 ms
-    per 11.6 ms control block instead of in one block, which in the original made the
-    echoes jump wildly in pitch. Steps of up to 4 ms per block - which is what the
-    panel's arrow buttons produce - pass through unchanged, so normal use sounds exactly
-    like the original. Switch it off for the unmodified 1998 behaviour.
+  - Original output clip (on by default) applies the 1998 program's +/-0.99 limit.
+    With it off, the plug-in still caps samples at +/-1. Invalid samples become silence.
+    Full-scale audio can still be loud. Start with low monitoring volume.
+  - Smooth delay time changes (on by default) moves TIME toward the new value in
+    whole steps, up to 4 ms per full control block. Shorter segments scale this
+    amount with a minimum of one step. Turning it off restores the original ramp.
   - DC offset protection (on by default): removes any constant (DC) offset from the
     output, after all effects and the sequencer's instruments and samples (a 5 Hz
     high-pass filter, inaudible). Asymmetric distortion settings, for example, can
@@ -288,14 +306,12 @@ right-click menus)
   AMOUNT bar (drag; right-click = 0; wheel steps) and the destinations (VCO I/II/III,
   VCF I/II, VCA, and PAN, PAN 1, PAN 2, PAN 3 when panning is enabled) as switches. Colours: green = positive
   amount, red = negative amount, yellow = routed with amount 0 (no effect yet). A
-  destination switched on for a link that has no source is shown hatched, and the link's
-  SOURCE cell flashes.
-  Bottom: an overview of what each source sends to each destination; click a dark cell to
-  route that source there (on the link that already has the source, or on a free link),
-  click a lit cell to remove the route. Every click acts at once, including the click
-  that closes an open drop-down list. The line at the bottom explains the cell under the
-  pointer. Everything stays in sync with the LINKS panel and is automatable like the
-  panel controls.
+  destination without a source is hatched. CTL1 or AFTO with no oscillator or
+  envelope source appears as MIDI. The wheel and aftertouch can drive these directly.
+  Overview uses a matching or unused link. It protects other routes, including PAN
+  assignments hidden by PARM. A count such as x2 means multiple links share the cell.
+  Click to choose which link to edit or remove all the listed routes. To free a whole
+  link, open its SOURCE menu and choose Clear link.
 
 Window size (bottom right corner)
   The readout shows the window size in percent; its green LED lights when the size is
@@ -317,8 +333,8 @@ Window size (bottom right corner)
 Latency  The original computed everything in 512-sample control blocks (11.6 ms). By
          default ("Follow host buffer") PROBE has no latency: notes start on their exact
          sample, and every voice keeps the original's 512-sample control grid of its own
-         (counted from its note on and note off), so the envelopes, VCA and filter move
-         exactly as in the original whatever the host's buffer size. With the option
+         (counted from its note on and note off). Host buffers can still affect some
+         modulation and effects. Keep the same buffer size for a bounce. With the option
          off, the whole engine runs on the original's fixed block grid one block behind
          the host and reports that block (512 samples at 44.1 kHz) as latency.
 Sample rates 22.05 to 192 kHz. At 44.1 kHz the plugin uses the original data files of

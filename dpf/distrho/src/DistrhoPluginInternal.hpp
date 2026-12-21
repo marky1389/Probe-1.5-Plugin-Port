@@ -24,15 +24,114 @@
 #endif
 
 #include <set>
+#include <cmath>
+#include <cstdlib>
+#include <string>
+#include <vector>
 
 START_NAMESPACE_DISTRHO
 
 // -----------------------------------------------------------------------
 // Maxmimum values
 
-static const uint32_t kMaxMidiEvents = 512;
+// Preserve the ordinary event budget. A dense CC stream must never crowd out
+// releases. Keep two final slots for all-sound-off and reset on pathological input.
+static const uint32_t kMidiNormalLimit = 512;
+static const uint32_t kMidiReleaseLimit = kMidiNormalLimit + 256;
+static const uint32_t kMaxMidiEvents = kMidiReleaseLimit + 2;
+
+#if DISTRHO_PLUGIN_WANT_MIDI_INPUT
+static inline bool isMidiRelease(uint8_t status, uint8_t note, uint8_t value) noexcept
+{
+    const int kind = status & 0xf0;
+    return kind == 0x80 || (kind == 0x90 && value == 0) ||
+           (kind == 0xb0 && ((note == 64 && value < 64) || note == 120 || note == 121 || note == 123));
+}
+
+static inline void appendMidiReset(MidiEvent* events, uint32_t& count, uint32_t frame) noexcept
+{
+    for (int cc = 120; cc <= 121; ++cc) {
+        MidiEvent& e = events[count++];
+        e.frame = frame;
+        e.size = 3;
+        e.data[0] = 0xb0; e.data[1] = static_cast<uint8_t>(cc); e.data[2] = 0;
+    }
+}
+
+static inline void appendMidiInput(MidiEvent* events, uint32_t& count, uint32_t frame,
+                                   uint8_t status, uint8_t note, uint8_t value) noexcept
+{
+    if (count >= kMidiNormalLimit && !isMidiRelease(status, note, value)) return;
+    if (count >= kMidiReleaseLimit) {
+        if (count == kMidiReleaseLimit) appendMidiReset(events, count, frame);
+        return;
+    }
+    MidiEvent& e = events[count++];
+    e.frame = frame;
+    e.size = 3;
+    e.data[0] = status; e.data[1] = note; e.data[2] = value;
+}
+#endif
 
 // -----------------------------------------------------------------------
+// PROBE's VST3 and CLAP streams share the same NUL-separated DPF format.
+// Read complete records before changing the current program or state. Hosts
+// may return a single byte per read, including in the middle of a key.
+struct ProbeStateRecord {
+    char type;
+    std::string key, value;
+};
+
+template<class Read>
+static bool readProbeState(Read read, uint32_t programs, std::vector<ProbeStateRecord>& fields)
+{
+    std::string token, key;
+    char group = 0;
+    size_t total = 0;
+    bool first = true;
+    for (;;) {
+        char buf[4096];
+        const auto n = read(buf, sizeof buf);
+        if (n <= 0 || static_cast<size_t>(n) > sizeof buf) return false;
+        total += static_cast<size_t>(n);
+        if (total > (96u << 20)) return false; // 48 MiB embedded WAV budget plus base64, song and patches
+        for (size_t i = 0; i < static_cast<size_t>(n); ++i) {
+            if (static_cast<unsigned char>(buf[i]) == 0xfe && token.empty())
+                return !fields.empty() && !group && key.empty();
+            if (buf[i]) {
+                token += buf[i];
+                continue;
+            }
+            if (!key.empty()) {
+                if (fields.size() >= 4096) return false;
+                // All PROBE parameters are integers. Validate before the wrapper's atoi conversion.
+                if (group != 's') {
+                    char* end = nullptr;
+                    const long number = std::strtol(token.c_str(), &end, 10);
+                    if (end == token.c_str() || *end || number < INT32_MIN || number > INT32_MAX) return false;
+                    if (!group && (number < 0 || static_cast<uint32_t>(number) >= programs)) return false;
+                }
+                fields.push_back({group, std::move(key), std::move(token)});
+                key.clear();
+            } else if (!group && token == "__dpf_state_begin__") {
+                group = 's';
+            } else if (!group && token == "__dpf_parameters_begin__") {
+                group = 'p';
+            } else if ((group == 's' && token == "__dpf_state_end__") ||
+                       (group == 'p' && token == "__dpf_parameters_end__")) {
+                group = 0;
+            } else if ((first && token == "__dpf_program__") ||
+                       (group && !token.empty() && token.compare(0, 6, "__dpf_") != 0)) {
+                key.swap(token);
+            } else {
+                return false;
+            }
+            token.clear();
+            first = false;
+        }
+    }
+}
+
 // Static data, see DistrhoPlugin.cpp
 
 extern uint32_t    d_nextBufferSize;

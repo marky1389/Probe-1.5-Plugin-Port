@@ -70,7 +70,7 @@ bool writeFile(const std::string& path, const std::vector<uint8_t>& data)
     return ok;
 }
 
-bool writeFileReplace(const std::string& path, const std::vector<uint8_t>& data)
+FILE* openTemporary(const std::string& path, std::string& temp)
 {
     // another PROBE may read the file at any moment: it sees the old or the new contents, never a part
     static std::atomic<unsigned> counter{0};
@@ -79,22 +79,39 @@ bool writeFileReplace(const std::string& path, const std::vector<uint8_t>& data)
 #else
     const unsigned long pid = (unsigned long)getpid();
 #endif
-    const std::string tmp = path + "." + std::to_string(pid) + "-" + std::to_string(counter.fetch_add(1)) + ".tmp";
-    if (!writeFile(tmp, data)) return false;
+    for (int n = 0; n < 4; ++n) {
+        temp = path + "." + std::to_string(pid) + "-" + std::to_string(counter.fetch_add(1)) + ".tmp";
+        if (FILE* f = openUtf8(temp, "wbx")) return f;
+    }
+    temp.clear();
+    return nullptr;
+}
+
+bool finishTemporary(const std::string& temp, const std::string& path, bool ok, bool replace)
+{
+    if (temp.empty()) return false;
 #if defined(_WIN32)
-    if (MoveFileExW(widenUtf8(tmp).c_str(), widenUtf8(path).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+    const DWORD flags = MOVEFILE_WRITE_THROUGH | (replace ? MOVEFILE_REPLACE_EXISTING : 0);
+    if (ok && MoveFileExW(widenUtf8(temp).c_str(), widenUtf8(path).c_str(), flags)) return true;
+    DeleteFileW(widenUtf8(temp).c_str());
+#else
+    if (ok && replace && std::rename(temp.c_str(), path.c_str()) == 0) return true;
+    if (ok && !replace && ::link(temp.c_str(), path.c_str()) == 0) {
+        std::remove(temp.c_str());
         return true;
-#else
-    if (std::rename(tmp.c_str(), path.c_str()) == 0) return true;
+    }
+    std::remove(temp.c_str());
 #endif
-    // (a file system without the replace: write it directly)
-    const bool ok = writeFile(path, data);
-#if defined(_WIN32)
-    DeleteFileW(widenUtf8(tmp).c_str());
-#else
-    std::remove(tmp.c_str());
-#endif
-    return ok;
+    return false;
+}
+
+bool writeFileReplace(const std::string& path, const std::vector<uint8_t>& data, bool replace)
+{
+    std::string temp;
+    FILE* const f = openTemporary(path, temp);
+    if (!f) return false;
+    const bool ok = data.empty() || std::fwrite(data.data(), 1, data.size(), f) == data.size();
+    return finishTemporary(temp, path, std::fclose(f) == 0 && ok, replace);
 }
 
 bool makeDirsFor(const std::string& path)

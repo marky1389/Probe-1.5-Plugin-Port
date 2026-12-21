@@ -110,6 +110,7 @@ private:
     int dval(int link, int d) const;               // destination d of a link (6 = PAN)
     void dset(int link, int d, int v);
     void amountFromX(int link, int cx);
+    bool hasSource(int link) const;
     void destClick(int link, int dst);
     void overviewClick(int src, int dst);
     void setNote(const std::string& text, int ms);

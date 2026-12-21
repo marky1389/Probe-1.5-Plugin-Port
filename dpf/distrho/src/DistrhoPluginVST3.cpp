@@ -344,6 +344,7 @@ class PluginVst3
         } eventList[kMaxMidiEvents];
 
         uint16_t numUsed;
+        bool releaseOverflow;
         int32_t firstSampleOffset;
         int32_t lastSampleOffset;
         InputEvent* firstEvent;
@@ -352,6 +353,7 @@ class PluginVst3
         void init()
         {
             numUsed = 0;
+            releaseOverflow = false;
             firstSampleOffset = lastSampleOffset = 0;
             firstEvent = nullptr;
         }
@@ -424,7 +426,18 @@ class PluginVst3
                 }
             }
 
+            if (releaseOverflow)
+                appendMidiReset(midiEvents, count, lastSampleOffset);
             return count;
+        }
+
+        bool reserveInput(bool release) noexcept
+        {
+            if (numUsed < kMidiNormalLimit) return true;
+            if (!release) return false;
+            if (numUsed < kMidiReleaseLimit) return true;
+            releaseOverflow = true;
+            return false;
         }
 
         bool appendEvent(const v3_event& event) noexcept
@@ -441,6 +454,12 @@ class PluginVst3
                 return false;
             }
 
+            if ((event.type == V3_EVENT_NOTE_ON && !(event.note_on.velocity >= 0 && event.note_on.velocity <= 1)) ||
+                (event.type == V3_EVENT_NOTE_OFF && !(event.note_off.velocity >= 0 && event.note_off.velocity <= 1)) ||
+                (event.type == V3_EVENT_POLY_PRESSURE && !(event.poly_pressure.pressure >= 0 && event.poly_pressure.pressure <= 1)))
+                return false;
+            if (!reserveInput(event.type == V3_EVENT_NOTE_OFF ||
+                (event.type == V3_EVENT_NOTE_ON && event.note_on.velocity * 127 < 0.5f))) return releaseOverflow;
             InputEventStorage& eventStorage(eventListStorage[numUsed]);
 
             switch (event.type)
@@ -473,11 +492,12 @@ class PluginVst3
 
         bool appendCC(const int32_t sampleOffset, v3_param_id paramId, const double normalized) noexcept
         {
-            InputEventStorage& eventStorage(eventListStorage[numUsed]);
-
+            if (!(normalized >= 0.0 && normalized <= 1.0)) return false;
             paramId -= kVst3InternalParameterMidiCC_start;
-
             const uint8_t cc = paramId % 130;
+            if (!reserveInput(isMidiRelease(0xb0, cc, d_roundToIntPositive(normalized * 127))))
+                return releaseOverflow;
+            InputEventStorage& eventStorage(eventListStorage[numUsed]);
 
             switch (cc)
             {
@@ -488,8 +508,8 @@ class PluginVst3
                 break;
             case 129:
                 eventStorage.type = CC_Pitchbend;
-                eventStorage.midi[1] = std::max(0, std::min(16384, (int)(normalized * 16384))) & 0x7f;
-                eventStorage.midi[2] = std::max(0, std::min(16384, (int)(normalized * 16384))) >> 7;
+                eventStorage.midi[1] = std::max(0, std::min(16383, (int)(normalized * 16384))) & 0x7f;
+                eventStorage.midi[2] = std::max(0, std::min(16383, (int)(normalized * 16384))) >> 7;
                 break;
             default:
                 eventStorage.type = CC_Normal;
@@ -510,6 +530,7 @@ class PluginVst3
         // NOTE always runs first
         bool appendFromUI(const uint8_t midiData[3])
         {
+            if (!reserveInput(isMidiRelease(midiData[0], midiData[1], midiData[2]))) return releaseOverflow;
             InputEventStorage& eventStorage(eventListStorage[numUsed]);
 
             eventStorage.type = UI_MIDI;
@@ -565,26 +586,10 @@ class PluginVst3
             // find place in between events
             else
             {
-                // keep reference out of the loop so we can check validity afterwards
+                // Stable insertion, including MIDI CC queues interleaved with note events.
                 InputEvent* event2 = firstEvent;
-
-                // iterate all events
-                for (; event2 != nullptr; event2 = event2->next)
-                {
-                    // if offset is higher than iterated event, stop and insert in-between
-                    if (sampleOffset > event2->sampleOffset)
-                        break;
-
-                    // if offset matches, find the last event with the same offset so we can push after it
-                    if (sampleOffset == event2->sampleOffset)
-                    {
-                        event2 = event2->next;
-                        for (; event2 != nullptr && sampleOffset == event2->sampleOffset; event2 = event2->next) {}
-                        break;
-                    }
-                }
-
-                DISTRHO_SAFE_ASSERT_RETURN(event2 != nullptr, true);
+                while (event2->next && event2->next->sampleOffset <= sampleOffset)
+                    event2 = event2->next;
 
                 event->next = event2->next;
                 event2->next = event;
@@ -723,6 +728,7 @@ public:
 
     void _setNormalizedPluginParameterValue(const uint32_t index, const double normalized)
     {
+        if (index >= fParameterCount || !std::isfinite(normalized)) return;
         const ParameterRanges& ranges(fPlugin.getParameterRanges(index));
         const uint32_t hints = fPlugin.getParameterHints(index);
         float value = ranges.getUnnormalizedValue(normalized);
@@ -854,7 +860,7 @@ public:
             if (busDirection == V3_INPUT)
             {
                #if DISTRHO_PLUGIN_WANT_MIDI_INPUT
-                DISTRHO_SAFE_ASSERT_RETURN(busId == 0, V3_INVALID_ARG);
+                if (busId != 0) return V3_INVALID_ARG;
                #else
                 d_stderr("invalid bus, line %d", __LINE__);
                 return V3_INVALID_ARG;
@@ -863,7 +869,7 @@ public:
             else
             {
                #if DISTRHO_PLUGIN_WANT_MIDI_OUTPUT
-                DISTRHO_SAFE_ASSERT_RETURN(busId == 0, V3_INVALID_ARG);
+                if (busId != 0) return V3_INVALID_ARG;
                #else
                 d_stderr("invalid bus, line %d", __LINE__);
                 return V3_INVALID_ARG;
@@ -962,206 +968,103 @@ public:
         const bool connectedToUI = fConnectionFromCtrlToView != nullptr && fConnectedToUI;
        #endif
         bool componentValuesChanged = false;
-        String key, value;
-        bool empty = true;
-        bool hasValue = false;
-        bool fillingKey = true; // if filling key or value
-        char queryingType = 'i'; // can be 'n', 's' or 'p' (none, states, parameters)
+        std::vector<ProbeStateRecord> fields;
+        if (!readProbeState([stream](char* bytes, int32_t size) {
+            int32_t count = 0;
+            if (v3_cpp_obj(stream)->read(stream, bytes, size, &count) != V3_OK) return int32_t(-1);
+            return count;
+        }, fPlugin.getProgramCount(), fields)) return V3_INVALID_ARG;
 
-        char buffer[512], orig;
-        buffer[sizeof(buffer)-1] = '\xff';
-        v3_result res;
-
-        for (int32_t terminated = 0, read; terminated == 0;)
+        for (const ProbeStateRecord& field : fields)
         {
-            read = -1;
-            res = v3_cpp_obj(stream)->read(stream, buffer, sizeof(buffer)-1, &read);
-            DISTRHO_SAFE_ASSERT_INT_RETURN(res == V3_OK, res, res);
-            DISTRHO_SAFE_ASSERT_INT_RETURN(read > 0, read, V3_INTERNAL_ERR);
-
-            if (read == 0)
-                return empty ? V3_INVALID_ARG : V3_OK;
-
-            empty = false;
-            for (int32_t i = 0; i < read; ++i)
+            const String key(field.key.c_str()), value(field.value.c_str());
+            if (key == "__dpf_program__")
             {
-                // found terminator, stop here
-                if (buffer[i] == '\xfe')
+                d_debug("found program '%s'", value.buffer());
+
+              #if DISTRHO_PLUGIN_WANT_PROGRAMS
+                const int program = std::atoi(value.buffer());
+                DISTRHO_SAFE_ASSERT_CONTINUE(program >= 0);
+
+                fCurrentProgram = static_cast<uint32_t>(program);
+                fPlugin.loadProgram(fCurrentProgram);
+                // the "Current Program" parameter reports the restored program too
+                fCachedParameterValues[kVst3InternalParameterProgram] = fCurrentProgram;
+
+               #if DISTRHO_PLUGIN_HAS_UI
+                if (connectedToUI)
                 {
-                    terminated = 1;
+                    fParameterValueChangesForUI[kVst3InternalParameterProgram] = false;
+                    sendParameterSetToUI(kVst3InternalParameterProgram, program);
+                }
+               #endif
+              #endif
+            }
+            else if (field.type == 's')
+            {
+                d_debug("found state '%s' '%s'", key.buffer(), value.buffer());
+
+               #if DISTRHO_PLUGIN_WANT_STATE
+                if (fPlugin.wantStateKey(key))
+                {
+                    fStateMap[key] = value;
+                    fPlugin.setState(key, value);
+
+                   #if DISTRHO_PLUGIN_HAS_UI
+                    if (connectedToUI)
+                        sendStateSetToUI(key, value);
+                   #endif
+                }
+               #endif
+            }
+            else if (field.type == 'p')
+            {
+                d_debug("found parameter '%s' '%s'", key.buffer(), value.buffer());
+                float fvalue;
+
+                // find parameter with this symbol, and set its value
+                for (uint32_t j=0; j < fParameterCount; ++j)
+                {
+                    if (fPlugin.isParameterOutputOrTrigger(j))
+                        continue;
+                    if (fPlugin.getParameterSymbol(j) != key)
+                        continue;
+
+                    if (fPlugin.getParameterHints(j) & kParameterIsInteger)
+                    {
+                        fvalue = std::atoi(value.buffer());
+                    }
+                    else
+                    {
+                        const ScopedSafeLocale ssl;
+                        fvalue = std::atof(value.buffer());
+                    }
+
+                    fCachedParameterValues[kVst3InternalParameterBaseCount + j] = fvalue;
+
+                   #if DPF_VST3_USES_SEPARATE_CONTROLLER
+                    // If this is the component make sure the controller also knows about the state change
+                    if (fIsComponent)
+                    {
+                        componentValuesChanged = true;
+                        fParameterValuesChangedDuringProcessing[kVst3InternalParameterBaseCount + j] = true;
+                    }
+                   #else
+                    componentValuesChanged = true;
+                   #endif
+
+                   #if DISTRHO_PLUGIN_HAS_UI
+                    if (connectedToUI)
+                    {
+                        // UI parameter updates are handled outside the read loop (after host param restart)
+                        fParameterValueChangesForUI[kVst3InternalParameterBaseCount + j] = true;
+                    }
+                   #endif
+                    fPlugin.setParameterValue(j, fvalue);
                     break;
                 }
-
-                // store character at read position
-                orig = buffer[read];
-
-                // place null character to create valid string
-                buffer[read] = '\0';
-
-                // append to temporary vars
-                if (fillingKey)
-                {
-                    key += buffer + i;
-                }
-                else
-                {
-                    value += buffer + i;
-                    hasValue = true;
-                }
-
-                // increase buffer offset by length of string
-                i += std::strlen(buffer + i);
-
-                // restore read character
-                buffer[read] = orig;
-
-                // if buffer offset points to null, we found the end of a string, lets check
-                // (only within the bytes just read: a host may hand the state over in small pieces, and a
-                // string that continues in the next piece must not be ended by a stale byte past them)
-                if (i < read && buffer[i] == '\0')
-                {
-                    // special keys
-                    if (key == "__dpf_state_begin__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 'i' || queryingType == 'n',
-                                                       queryingType, V3_INTERNAL_ERR);
-                        queryingType = 's';
-                        key.clear();
-                        value.clear();
-                        hasValue = false;
-                        continue;
-                    }
-                    if (key == "__dpf_state_end__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 's', queryingType, V3_INTERNAL_ERR);
-                        queryingType = 'n';
-                        key.clear();
-                        value.clear();
-                        hasValue = false;
-                        continue;
-                    }
-                    if (key == "__dpf_parameters_begin__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 'i' || queryingType == 'n',
-                                                       queryingType, V3_INTERNAL_ERR);
-                        queryingType = 'p';
-                        key.clear();
-                        value.clear();
-                        hasValue = false;
-                        continue;
-                    }
-                    if (key == "__dpf_parameters_end__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 'p', queryingType, V3_INTERNAL_ERR);
-                        queryingType = 'x';
-                        key.clear();
-                        value.clear();
-                        hasValue = false;
-                        continue;
-                    }
-
-                    // no special key, swap between reading real key and value
-                    fillingKey = !fillingKey;
-
-                    // if there is no value yet keep reading until we have one
-                    if (! hasValue)
-                        continue;
-
-                    if (key == "__dpf_program__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 'i', queryingType, V3_INTERNAL_ERR);
-                        queryingType = 'n';
-
-                        d_debug("found program '%s'", value.buffer());
-
-                      #if DISTRHO_PLUGIN_WANT_PROGRAMS
-                        const int program = std::atoi(value.buffer());
-                        DISTRHO_SAFE_ASSERT_CONTINUE(program >= 0);
-
-                        fCurrentProgram = static_cast<uint32_t>(program);
-                        fPlugin.loadProgram(fCurrentProgram);
-                        // the "Current Program" parameter reports the restored program too
-                        fCachedParameterValues[kVst3InternalParameterProgram] = fCurrentProgram;
-
-                       #if DISTRHO_PLUGIN_HAS_UI
-                        if (connectedToUI)
-                        {
-                            fParameterValueChangesForUI[kVst3InternalParameterProgram] = false;
-                            sendParameterSetToUI(kVst3InternalParameterProgram, program);
-                        }
-                       #endif
-                      #endif
-                    }
-                    else if (queryingType == 's')
-                    {
-                        d_debug("found state '%s' '%s'", key.buffer(), value.buffer());
-
-                       #if DISTRHO_PLUGIN_WANT_STATE
-                        if (fPlugin.wantStateKey(key))
-                        {
-                            fStateMap[key] = value;
-                            fPlugin.setState(key, value);
-
-                           #if DISTRHO_PLUGIN_HAS_UI
-                            if (connectedToUI)
-                                sendStateSetToUI(key, value);
-                           #endif
-                        }
-                       #endif
-                    }
-                    else if (queryingType == 'p')
-                    {
-                        d_debug("found parameter '%s' '%s'", key.buffer(), value.buffer());
-                        float fvalue;
-
-                        // find parameter with this symbol, and set its value
-                        for (uint32_t j=0; j < fParameterCount; ++j)
-                        {
-                            if (fPlugin.isParameterOutputOrTrigger(j))
-                                continue;
-                            if (fPlugin.getParameterSymbol(j) != key)
-                                continue;
-
-                            if (fPlugin.getParameterHints(j) & kParameterIsInteger)
-                            {
-                                fvalue = std::atoi(value.buffer());
-                            }
-                            else
-                            {
-                                const ScopedSafeLocale ssl;
-                                fvalue = std::atof(value.buffer());
-                            }
-
-                            fCachedParameterValues[kVst3InternalParameterBaseCount + j] = fvalue;
-
-                           #if DPF_VST3_USES_SEPARATE_CONTROLLER
-                            // If this is the component make sure the controller also knows about the state change
-                            if (fIsComponent)
-                            {
-                                componentValuesChanged = true;
-                                fParameterValuesChangedDuringProcessing[kVst3InternalParameterBaseCount + j] = true;
-                            }
-                           #else
-                            componentValuesChanged = true;
-                           #endif
-
-                           #if DISTRHO_PLUGIN_HAS_UI
-                            if (connectedToUI)
-                            {
-                                // UI parameter updates are handled outside the read loop (after host param restart)
-                                fParameterValueChangesForUI[kVst3InternalParameterBaseCount + j] = true;
-                            }
-                           #endif
-                            fPlugin.setParameterValue(j, fvalue);
-                            break;
-                        }
-                    }
-
-                    key.clear();
-                    value.clear();
-                    hasValue = false;
-                }
             }
+
         }
 
         if (fComponentHandler != nullptr && componentValuesChanged)
@@ -1362,7 +1265,10 @@ public:
 
     v3_result setupProcessing(v3_process_setup* const setup)
     {
+        if (!setup) return V3_INVALID_ARG;
         DISTRHO_SAFE_ASSERT_RETURN(setup->symbolic_sample_size == V3_SAMPLE_32, V3_INVALID_ARG);
+        if (setup->max_block_size <= 0 || setup->max_block_size > (1 << 24) ||
+            !(setup->sample_rate > 0 && setup->sample_rate <= 1536000)) return V3_INVALID_ARG;
 
         const bool active = fPlugin.isActive();
         fPlugin.deactivateIfNeeded();
@@ -1409,6 +1315,7 @@ public:
 
     v3_result process(v3_process_data* const data)
     {
+        if (!data || data->nframes < 0) return V3_INVALID_ARG;
         DISTRHO_SAFE_ASSERT_RETURN(data->symbolic_sample_size == V3_SAMPLE_32, V3_INVALID_ARG);
         // d_debug("process %i", data->symbolic_sample_size);
 
@@ -1435,7 +1342,8 @@ public:
                 fTimePosition.bbt.beatsPerMinute = 120.0;
 
             // PROBE port: a time signature such as 1/8 or 3/16 (or an invalid 0) divided by zero below
-            if ((ctx->state & (V3_PROCESS_CTX_PROJECT_TIME_VALID|V3_PROCESS_CTX_TIME_SIG_VALID)) == (V3_PROCESS_CTX_PROJECT_TIME_VALID|V3_PROCESS_CTX_TIME_SIG_VALID)
+            if (std::abs(ctx->project_time_quarters) < INT32_MAX - 1 && ctx->time_sig_numerator <= 65535
+                && (ctx->state & (V3_PROCESS_CTX_PROJECT_TIME_VALID|V3_PROCESS_CTX_TIME_SIG_VALID)) == (V3_PROCESS_CTX_PROJECT_TIME_VALID|V3_PROCESS_CTX_TIME_SIG_VALID)
                 && ctx->time_sig_numerator > 0 && ctx->time_sig_denom > 0)
             {
                 const double ppqPos    = std::abs(ctx->project_time_quarters);
@@ -1477,13 +1385,29 @@ public:
 
         if (data->nframes <= 0)
         {
-            updateParametersFromProcessing(data->output_params, 0);
+            // Parameter-only flush. Do not require audio buses or advance the engine.
+            if (v3_param_changes** const changes = data->input_params) {
+                for (int32_t i = 0, n = v3_cpp_obj(changes)->get_param_count(changes); i < n; ++i) {
+                    v3_param_value_queue** const q = v3_cpp_obj(changes)->get_param_data(changes, i);
+                    if (!q) continue;
+                    const v3_param_id id = v3_cpp_obj(q)->get_param_id(q);
+                    const int32_t points = v3_cpp_obj(q)->get_point_count(q);
+                    int32_t offset;
+                    double value;
+                    if (id >= kVst3InternalParameterCount && id < fVst3ParameterCount && points > 0 &&
+                        v3_cpp_obj(q)->get_point(q, points - 1, &offset, &value) == V3_OK)
+                        _setNormalizedPluginParameterValue(id - kVst3InternalParameterCount, value);
+                }
+            }
+            if (data->output_params) updateParametersFromProcessing(data->output_params, 0);
             return V3_OK;
         }
 
         const float* inputs[DISTRHO_PLUGIN_NUM_INPUTS != 0 ? DISTRHO_PLUGIN_NUM_INPUTS : 1];
         /* */ float* outputs[DISTRHO_PLUGIN_NUM_OUTPUTS != 0 ? DISTRHO_PLUGIN_NUM_OUTPUTS : 1];
 
+        if (!fDummyAudioBuffer || static_cast<uint32_t>(data->nframes) > fPlugin.getBufferSize())
+            return V3_INVALID_ARG;
         std::memset(fDummyAudioBuffer, 0, sizeof(float)*data->nframes);
 
         {
@@ -1523,7 +1447,8 @@ public:
                             continue;
                         }
 
-                        outputs[i++] = data->outputs[b].channel_buffers_32[j];
+                        float** const buffers = data->outputs[b].channel_buffers_32;
+                        outputs[i++] = buffers && buffers[j] ? buffers[j] : fDummyAudioBuffer;
                     }
                 }
             }
@@ -1565,6 +1490,7 @@ public:
                     if (v3_cpp_obj(eventptr)->get_event(eventptr, i, &event) != V3_OK)
                         break;
 
+                    event.sample_offset = std::max(0, std::min(data->nframes - 1, event.sample_offset));
                     if (inputEventList.appendEvent(event))
                     {
                         canAppendMoreEvents = false;
@@ -1586,7 +1512,7 @@ public:
                 DISTRHO_SAFE_ASSERT_BREAK(queue != nullptr);
 
                 const v3_param_id rindex = v3_cpp_obj(queue)->get_param_id(queue);
-                DISTRHO_SAFE_ASSERT_UINT_BREAK(rindex < fVst3ParameterCount, rindex);
+                if (rindex >= fVst3ParameterCount) continue; // ignore unknown lanes without dropping later releases
 
                #if DPF_VST3_HAS_INTERNAL_PARAMETERS
                 if (rindex < kVst3InternalParameterCount)
@@ -1600,6 +1526,7 @@ public:
                             if (v3_cpp_obj(queue)->get_point(queue, j, &offset, &normalized) != V3_OK)
                                 break;
 
+                            offset = std::max(0, std::min(data->nframes - 1, offset));
                             if (inputEventList.appendCC(offset, rindex, normalized))
                             {
                                 canAppendMoreEvents = false;
@@ -1664,7 +1591,7 @@ public:
                 DISTRHO_SAFE_ASSERT_BREAK(queue != nullptr);
 
                 const v3_param_id rindex = v3_cpp_obj(queue)->get_param_id(queue);
-                DISTRHO_SAFE_ASSERT_UINT_BREAK(rindex < fVst3ParameterCount, rindex);
+                if (rindex >= fVst3ParameterCount) continue; // ignore unknown lanes without dropping later releases
 
                #if DPF_VST3_HAS_INTERNAL_PARAMETERS
                 if (rindex < kVst3InternalParameterCount)
@@ -1687,13 +1614,15 @@ public:
             }
         }
 
-        updateParametersFromProcessing(data->output_params, data->nframes - 1);
+        if (data->output_params) updateParametersFromProcessing(data->output_params, data->nframes - 1);
         return V3_OK;
     }
 
     uint32_t getTailSamples() const noexcept
     {
-        return 0;
+        // PROBE is an instrument with HOLD, host-synced sequencing and regenerative
+        // delays. No finite duration bounds every patch, including full feedback.
+        return UINT32_MAX;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -3457,7 +3386,7 @@ struct dpf_midi_mapping : v3_midi_mapping_cpp {
     {
         DISTRHO_SAFE_ASSERT_INT_RETURN(bus == 0, bus, V3_FALSE);
         DISTRHO_SAFE_ASSERT_INT_RETURN(channel >= 0 && channel < 16, channel, V3_FALSE);
-        DISTRHO_SAFE_ASSERT_INT_RETURN(cc >= 0 && cc < 130, cc, V3_FALSE);
+        if (cc < 0 || cc >= 130 || id == nullptr) return V3_FALSE;
 
         *id = kVst3InternalParameterMidiCC_start + channel * 130 + cc;
         return V3_TRUE;

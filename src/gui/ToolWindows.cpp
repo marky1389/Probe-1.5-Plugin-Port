@@ -423,7 +423,7 @@ RoutingMatrix::RoutingMatrix(Gui* g) : ToolWindow(g, "Routing matrix", kBaseClie
 {
     // first opened at the left, so the MATRIX button (NOISE panel) stays visible to close it again
     wx = 12;
-    wy = (Gui::kHeight - (ch + kCaption + 2 * kFrame)) / 2;
+    wy = g->vcoPanUi() ? 0 : (Gui::kHeight - (ch + kCaption + 2 * kFrame)) / 2;
     placed = true;
 }
 
@@ -451,6 +451,9 @@ void RoutingMatrix::rebuild()
 {
     const int w = kBaseClientW + (dstCount() - 6) * kDstDX;
     if (w != cw) {
+        const int centered = (Gui::kHeight - (ch + kCaption + 2 * kFrame)) / 2;
+        if (wy == (cw == kBaseClientW ? centered : 0))
+            wy = w == kBaseClientW ? centered : 0;
         cw = w;
         wx = std::max(0, std::min(wx, Gui::kWidth - (cw + 2 * kFrame)));
     }
@@ -494,8 +497,14 @@ RoutingMatrix::Hit RoutingMatrix::hitTest(int cx, int cy) const
 
 void RoutingMatrix::amountFromX(int link, int cx)
 {
+    setNote("", 0);
     const double t = std::max(0.0, std::min(1.0, (double)(cx - kAmtX - 2) / (double)(kAmtW - 5)));
-    gui->editSet(Gui::linkParamIndex(link, 8), (int)std::lround(t * 200.0 - 100.0));
+    gui->editSet(Gui::linkParamIndex(link, 8), cx == kAmtX + kAmtW / 2 ? 0 : (int)std::lround(t * 200.0 - 100.0));
+}
+
+bool RoutingMatrix::hasSource(int l) const
+{
+    return val(l, 0) != 0 || val(l, 1) == 1 || val(l, 1) == 3;
 }
 
 void RoutingMatrix::destClick(int l, int dst)
@@ -503,7 +512,7 @@ void RoutingMatrix::destClick(int l, int dst)
     const int now = dval(l, dst) ? 0 : 1;
     dset(l, dst, now);
     char buf[128];
-    if (now && val(l, 0) == 0) {
+    if (now && !hasSource(l)) {
         // routed, but nothing modulates this link yet: point at its SOURCE
         attnLink = l;
         attnMs = 2400;
@@ -519,37 +528,52 @@ void RoutingMatrix::destClick(int l, int dst)
 
 void RoutingMatrix::overviewClick(int src, int dst)
 {
-    // a lit cell: switch the route off on every link that carries it
-    bool any = false;
-    for (int l = 0; l < 4; l++) {
-        if (val(l, 0) == src + 1 && dval(l, dst)) { dset(l, dst, 0); any = true; }
+    // Preserve controller-only links and PAN assignments even when PAN columns are hidden.
+    int matches = 0, connected = 0, freeLink = -1;
+    for (int l = 0; l < 4; ++l) {
+        if (val(l, 0) == src + 1) {
+            matches |= 1 << l;
+            if (dval(l, dst)) connected |= 1 << l;
+        }
+        if (freeLink >= 0 || val(l, 0) || val(l, 1)) continue;
+        bool occupied = false;
+        for (int d = 0; d < 6 + kPanDsts; ++d) occupied |= dval(l, d) != 0;
+        if (!occupied) freeLink = l;
     }
-    char buf[128];
-    if (any) {
-        snprintf(buf, sizeof buf, "%s no longer reaches %s.", kSrcNames[src + 1], kDstNames[dst]);
-        setNote(buf, 3000);
+    const int choices = connected ? connected : matches;
+    if (choices && (choices & (choices - 1))) {
+        std::vector<MenuItem> items{MenuItem::head(connected ? "Remove route" : "Add destination")};
+        for (int l = 0; l < 4; ++l) if (choices & (1 << l)) {
+            char label[64];
+            snprintf(label, sizeof label, "Link %d    %+d    %s", l + 1, val(l, 8), kViaNames[val(l, 1)]);
+            MenuItem row; row.text = label; row.id = l;
+            items.push_back(row);
+        }
+        if (connected) {
+            MenuItem all; all.text = "Remove all listed routes"; all.id = 4;
+            items.push_back(all);
+        }
+        gui->openMenu(wx + kFrame + kDstX + dst * kDstDX, wy + kFrame + kCaption + kOvY0 + (src + 1)*kOvDY,
+                      items, [this, src, dst, choices, connected](int id) {
+            for (int l = 0; l < 4; ++l)
+                if ((id == l || id == 4) && (choices & (1 << l)) && val(l, 0) == src + 1)
+                    dset(l, dst, connected ? 0 : 1);
+            setNote("", 0);
+        });
         return;
     }
-    // a dark cell: route it on the link that already uses the source, else on a free link
-    for (int l = 0; l < 4; l++) {
-        if (val(l, 0) != src + 1) continue;
-        dset(l, dst, 1);
-        if (val(l, 8) == 0) snprintf(buf, sizeof buf, "Link %d routes %s to %s, amount 0: drag AMOUNT to hear it.", l + 1, kSrcNames[src + 1], kDstNames[dst]);
-        else snprintf(buf, sizeof buf, "Link %d now also routes %s to %s.", l + 1, kSrcNames[src + 1], kDstNames[dst]);
-        setNote(buf, 4000);
+    for (int l = 0; l < 4; ++l) if (choices & (1 << l)) {
+        destClick(l, dst);
         return;
     }
-    for (int l = 0; l < 4; l++) {
-        if (val(l, 0) != 0) continue;
-        set(l, 0, src + 1);
-        for (int d = 0; d < dstCount(); d++) if (d != dst && dval(l, d)) dset(l, d, 0);   // a fresh route, nothing else
-        dset(l, dst, 1);
-        if (val(l, 8) == 0) set(l, 8, 50);
-        snprintf(buf, sizeof buf, "Link %d now routes %s to %s (amount %+d).", l + 1, kSrcNames[src + 1], kDstNames[dst], val(l, 8));
-        setNote(buf, 4000);
+    if (freeLink < 0) {
+        setNote("All four links are reserved. Choose Clear link in a SOURCE menu to free one.", 5000);
         return;
     }
-    setNote("All four links are in use: set a link's SOURCE to None to free it.", 5000);
+    set(freeLink, 0, src + 1);
+    if (val(freeLink, 8) == 0) set(freeLink, 8, 50);
+    dset(freeLink, dst, 1);
+    setNote("", 0);
 }
 
 void RoutingMatrix::clientDown(int cx, int cy, int button, int mods)
@@ -575,19 +599,29 @@ void RoutingMatrix::clientDown(int cx, int cy, int button, int mods)
             m.checked = val(h.link, which) == i;
             items.push_back(m);
         }
+        if (which == 0) {
+            items.push_back(MenuItem::sep());
+            MenuItem reset; reset.text = "Clear link (all destinations)"; reset.id = 6;
+            items.push_back(reset);
+        }
         const int link = h.link;
         const int x0 = ox + (h.kind == 1 ? kSrcX : kViaX), x1 = x0 + (h.kind == 1 ? kSrcW : kViaW);
         const int y0 = oy + kRowY0 + link * kRowDY, y1 = y0 + kRowH2;
         // a drop-down list under the cell; clicking the cell again closes it
         gui->openMenu(x0 - 1, y1 + 1, items, [this, link, which](int id) {
-            set(link, which, id);
+            if (which == 0 && id == 6) {
+                for (int d = 0; d < 6 + kPanDsts; ++d) if (dval(link, d)) dset(link, d, 0);
+                set(link, 0, 0);
+                set(link, 1, 0);
+                set(link, 8, 0);
+            } else set(link, which, id);
             if (which == 0 && link == attnLink) attnMs = 0;
             setNote("", 0);
         }, x0 - 1, y0 - 1, x1 + 1, y1 + 1);
         return;
     }
     case 3:
-        if (button == 2) { set(h.link, 8, 0); return; }            // right-click: amount 0
+        if (button == 2) { setNote("", 0); set(h.link, 8, 0); return; }            // right-click: amount 0
         if (button != 1) return;
         gui->editBegin(Gui::linkParamIndex(h.link, 8));
         captureId = h.link;
@@ -622,7 +656,8 @@ void RoutingMatrix::clientWheel(int cx, int cy, float dy, int mods)
     const int dir = dy > 0 ? 1 : -1;
     if (h.kind == 3) {
         const int step = (mods & Gui::kModShift) ? 1 : 5;
-        set(h.link, 8, std::max(-100, std::min(100, val(h.link, 8) + dir * step)));
+        setNote("", 0);
+        gui->wheelValue(Gui::linkParamIndex(h.link, 8), val(h.link, 8) + dir * step);
     } else if (h.kind == 1) {
         set(h.link, 0, std::max(0, std::min(5, val(h.link, 0) + dir)));
     } else if (h.kind == 2) {
@@ -656,7 +691,7 @@ uint32_t RoutingMatrix::amountColor(int amount) const
 void RoutingMatrix::idle(int ms)
 {
     if (attnMs > 0) {
-        attnMs = attnLink >= 0 && val(attnLink, 0) != 0 ? 0 : attnMs - ms;   // until the link has a source
+        attnMs = attnLink >= 0 && hasSource(attnLink) ? 0 : attnMs - ms;   // until the link has a source
         gui->requestRepaint();                                    // the SOURCE cell flashes
     }
     if (noteMs > 0) {
@@ -673,8 +708,10 @@ std::string RoutingMatrix::help(const Hit& h) const
     case 2: snprintf(buf, sizeof buf, "Link %d VIA: a MIDI controller that scales the amount (CTL1 mod wheel, VELO, AFTO).", h.link + 1); break;
     case 3: snprintf(buf, sizeof buf, "Link %d AMOUNT %+d: drag left / right. Right-click = 0, wheel = 5 (Shift = 1).", h.link + 1, val(h.link, 8)); break;
     case 4:
+        if (val(h.link, 0) == 3 && !val(h.link, 1) && (h.idx == 2 || h.idx >= 6))
+            return "VCO III ring alone cannot modulate itself or PAN. The switch is stored with the patch.";
         snprintf(buf, sizeof buf, "Link %d -> %s: click to switch %s.%s", h.link + 1, kDstNames[h.idx], dval(h.link, h.idx) ? "off" : "on",
-                 val(h.link, 0) == 0 ? " The link has no source yet." : h.idx == 6 ? " (pans VCO I-III together)" :
+                 !hasSource(h.link) ? " The link has no source yet." : h.idx == 6 ? " (pans VCO I-III together)" :
                  h.idx == 7 ? " (pans VCO I)" : h.idx == 8 ? " (pans VCO II)" : h.idx == 9 ? " (pans VCO III)" : "");
         break;
     case 5: {
@@ -712,16 +749,18 @@ void RoutingMatrix::paintClient(Image& o)
     boldText(o, kViaX, 22, "VIA", ink);
     boldText(o, kAmtX, 22, "AMOUNT", ink);
     const int nd = dstCount();
+    std::string detail;
     for (int d = 0; d < nd; d++) drawText(o, kDstX + d * kDstDX + kDstW / 2 - textWidth(kDstNames[d]) / 2, 22, kDstNames[d], ink);
     for (int l = 0; l < 4; l++) {
         const int y = kRowY0 + l * kRowDY;
         const int src = val(l, 0), via = val(l, 1), amt = val(l, 8);
-        const bool active = src > 0;
+        const bool direct = src == 0 && (via == 1 || via == 3);
+        const bool active = src > 0 || direct;
         snprintf(buf, sizeof buf, "%d", l + 1);
         boldText(o, 15, y + 4, buf, active ? ink : W(0x808080));
         // SOURCE / VIA drop-downs
         cell(kSrcX, y, kSrcX + kSrcW, y + kRowH2, lcdBg);
-        drawText(o, kSrcX + 5, y + 4, src >= 0 && src < 6 ? kSrcNames[src] : "?", lcdInk);
+        drawText(o, kSrcX + 5, y + 4, direct ? "MIDI" : src >= 0 && src < 6 ? kSrcNames[src] : "?", lcdInk);
         dropArrow(o, kSrcX + kSrcW - 11, y + 8, lcdInk);
         if (hot({1, l, -1})) focus(kSrcX, y, kSrcX + kSrcW, y + kRowH2, lcdBg);
         if (l == attnLink && attnMs > 0 && !active && (attnMs / 300) % 2 == 0) {   // "choose a source here"
@@ -759,7 +798,14 @@ void RoutingMatrix::paintClient(Image& o)
                 fillRect(o, mx - 3, my - 3, mx + 4, my + 4, off);
                 frame3d(o, mx - 3, my - 3, mx + 4, my + 4, inkOn(off), inkOn(off));
             }
-            if (hot({4, l, d})) focus(x, y, x + kDstW, y + kRowH2, bg);
+            const bool contributes = src > 0 && on && hot({5, src - 1, d});
+            if (hot({4, l, d}) || contributes) focus(x, y, x + kDstW, y + kRowH2, bg);
+            if (direct && on && hot({4, l, d})) {
+                char line[128];
+                snprintf(line, sizeof line, "Link %d    %s controls %s directly at %+d.", l + 1,
+                         kViaLong[via], kDstNames[d], amt);
+                detail = line;
+            }
         }
     }
     // ---- overview: what reaches each destination from each source
@@ -772,20 +818,40 @@ void RoutingMatrix::paintClient(Image& o)
         drawText(o, 14, y + 2, s == 2 ? "VCO III (ring)" : kSrcNames[s + 1], ink);
         std::string used;
         int sum[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        int count[10] = {};
         bool any[10] = {false, false, false, false, false, false, false, false, false, false};
         for (int l = 0; l < 4; l++) {
             if (val(l, 0) != s + 1) continue;
             snprintf(buf, sizeof buf, "%s%d%s%s", used.empty() ? "" : ", ", l + 1, val(l, 1) ? " " : "", val(l, 1) ? kViaNames[val(l, 1)] : "");
             used += buf;
-            for (int d = 0; d < nd; d++) if (dval(l, d)) { sum[d] += val(l, 8); any[d] = true; }
+            for (int d = 0; d < nd; d++) if (dval(l, d)) { sum[d] += val(l, 8); any[d] = true; ++count[d]; }
         }
         drawText(o, 110, y + 2, used.empty() ? "-" : used.c_str(), used.empty() ? W(0x808080) : ink, 110, kDstX - 6);
         for (int d = 0; d < nd; d++) {
             const int x = kDstX + d * kDstDX;
             const int v = std::max(-100, std::min(100, sum[d]));
-            const uint32_t bg = any[d] ? amountColor(v) : off;
+            const bool stacked = count[d] > 1;
+            const uint32_t bg = stacked ? lcdBg : any[d] ? amountColor(v) : off;
             cell(x, y, x + kDstW, y + kOvH, bg);
-            if (any[d]) {
+            if (stacked) {
+                snprintf(buf, sizeof buf, "x%d", count[d]);
+                boldText(o, x + (kDstW - textWidthBold(buf)) / 2, y + 2, buf, lcdInk);
+                const bool selected = hot({5, s, d});
+                if (selected) detail = std::string(kSrcNames[s + 1]) + " -> " + kDstNames[d];
+                int n = 0;
+                for (int l = 0; l < 4; ++l) {
+                    if (val(l, 0) != s + 1 || !dval(l, d)) continue;
+                    const int side = n % 2 == 0 ? x + 3 : x + kDstW - 7;
+                    const int top = y + 3 + 6 * (n / 2);
+                    fillRect(o, side, top, side + 4, top + (count[d] == 2 ? 11 : 5), amountColor(val(l, 8)));
+                    ++n;
+                    if (selected) {
+                        snprintf(buf, sizeof buf, "      Link %d    %+d", l + 1, val(l, 8));
+                        detail += buf;
+                        if (val(l, 1)) detail += std::string(" via ") + kViaNames[val(l, 1)];
+                    }
+                }
+            } else if (any[d]) {
                 signedText(buf, sizeof buf, sum[d]);
                 drawText(o, x + kDstW / 2 - textWidth(buf) / 2, y + 2, buf, inkOn(bg));
             }
@@ -794,7 +860,7 @@ void RoutingMatrix::paintClient(Image& o)
     }
     // ---- status line: a message after an action, else help for what is under the pointer
     const bool msg = !note.empty();
-    drawText(o, 10, 285, msg ? note.c_str() : help(captureId >= 0 ? Hit{3, captureId, -1} : hover).c_str(),
+    drawText(o, 10, 285, !detail.empty() ? detail.c_str() : msg ? note.c_str() : help(captureId >= 0 ? Hit{3, captureId, -1} : hover).c_str(),
              W(msg ? 0x800000 : 0x404040), 10, cw - 8);
 }
 

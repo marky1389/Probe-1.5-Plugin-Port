@@ -18,7 +18,11 @@ namespace probe {
 FILE* openUtf8(const std::string& path, const char* mode);
 bool readFile(const std::string& path, std::vector<uint8_t>& out, size_t maxBytes = (size_t)64 << 20);
 bool writeFile(const std::string& path, const std::vector<uint8_t>& data);
-bool writeFileReplace(const std::string& path, const std::vector<uint8_t>& data);   // via a temporary file
+// Commit a complete sibling file, never truncate the destination on a failed write.
+// Set replace=false when the editor added an extension after the system save dialog.
+FILE* openTemporary(const std::string& path, std::string& temp);
+bool finishTemporary(const std::string& temp, const std::string& path, bool ok, bool replace);
+bool writeFileReplace(const std::string& path, const std::vector<uint8_t>& data, bool replace = true);   // via a temporary file
 bool makeDirsFor(const std::string& filePath);       // creates the folders of a file path
 // "\\server\share\..." or "//server/...": a path from a song or project file that would make the
 // system contact another computer (and on Windows send the user's credentials) is never opened

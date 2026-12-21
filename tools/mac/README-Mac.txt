@@ -1,5 +1,5 @@
-PROBE 1.5 for Mac
-=================
+PROBE 1.5 CLv8 for Mac (1.5.8)
+==============================
 For Macs with Apple Silicon (M1 or newer), macOS 11 Big Sur or newer.
 
   PROBE.vst3        VST3: Ableton Live, Cubase, Studio One, Reaper, Bitwig, FL Studio, ...
@@ -7,6 +7,10 @@ For Macs with Apple Silicon (M1 or newer), macOS 11 Big Sur or newer.
 
 Logic Pro and GarageBand load only Audio Units, so they do not list PROBE.
 
+
+Close your DAW before updating. Keep the older bundle with your project backups.
+With Original output clip disabled, PROBE still caps over-range samples at full scale.
+Start with low monitoring volume.
 
 INSTALL (the easy way)
   1. Double-click "Install PROBE.pkg".

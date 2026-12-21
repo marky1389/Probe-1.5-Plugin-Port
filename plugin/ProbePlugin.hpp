@@ -68,9 +68,9 @@ protected:
     const char* getLabel() const override { return "PROBE"; }
     const char* getDescription() const override;
     const char* getMaker() const override { return "PROBE 1.5 port (original: Synoptic)"; }
-    const char* getHomePage() const override { return "https://github.com/DISTRHO/DPF"; }
+    const char* getHomePage() const override { return "https://github.com/marky1389/Probe-1.5-Plugin-Port"; }
     const char* getLicense() const override { return "Proprietary original; port for personal use"; }
-    uint32_t getVersion() const override { return d_version(1, 5, 7); }   // PROBE 1.5 CLv7
+    uint32_t getVersion() const override { return d_version(1, 5, 8); }   // PROBE 1.5 CLv8
     int64_t getUniqueId() const override { return d_cconst('P', 'r', '1', '5'); }
 
     void initAudioPort(bool input, uint32_t index, AudioPort& port) override;
@@ -135,7 +135,8 @@ private:
     mutable std::mutex fSeqMutex;
     probe::SeqDoc fSeqDoc;
     std::atomic<uint32_t> fSeqSerial{1};
-    std::mutex fSeqMbMutex;
+    mutable std::mutex fSeqMbMutex;
+    int fSeqMbPattern = 0, fSeqMbStep = 1;
     probe::seq::Song fSeqMbSong;
     const probe::seq::Sample* fSeqMbSamples[probe::seq::kTracks] = {};
     int32_t fSeqMbTabs[probe::seq::kTabs + 1][probe::F::NUM];
@@ -150,10 +151,9 @@ private:
     bool fSeqAudioTabValid[probe::seq::kTabs + 1];
     // samples handed to the audio thread stay alive until it has moved past them
     std::map<const probe::seq::Sample*, std::pair<uint32_t, std::shared_ptr<const probe::seq::Sample>>> fSeqRefs;
-    std::mutex fSeqCmdMutex;
     struct SeqCmd { int cmd, arg; };
     SeqCmd fSeqCmds[64];
-    std::atomic<int> fSeqCmdCount{0};                   // written under fSeqCmdMutex, peeked without it
+    std::atomic<int> fSeqCmdCount{0};                   // written under fSeqMbMutex, peeked without it
     std::atomic<int> fSeqStMode{0}, fSeqStPattern{0}, fSeqStQueued{-1}, fSeqStStep{-1}, fSeqStSongStep{1};
     std::atomic<bool> fSeqStRunning{false};
     std::atomic<double> fHostBpm{0.0};

@@ -12,7 +12,7 @@
 namespace probe { struct SeqDoc; }
 namespace probe { namespace gui {
 
-constexpr const char* kVersionName = "PROBE 1.5 CLv7";
+constexpr const char* kVersionName = "PROBE 1.5 CLv8";
 
 enum Command {
     kCmdNew = 0, kCmdLoad, kCmdSave, kCmdWave, kCmdSeq, kCmdSplit, kCmdParm, kCmdMidi, kCmdExit,
@@ -41,6 +41,7 @@ struct HostIface {
     virtual void setSoundName(const std::string& name) = 0;
     // the value the sound engine really uses for a parameter (kParamUnknown when it cannot be read)
     static constexpr int kParamUnknown = -0x7fffffff;
+    virtual double delayTempo() const { return 0.0; }
     virtual int engineParamValue(int /*index*/) const { return kParamUnknown; }
 };
 
@@ -146,6 +147,7 @@ public:
     void editSet(int param, int value);
     void editEnd(int param);
     void editValue(int param, int value);
+    void wheelValue(int param, int value);
 
     // drawing
     bool needsRepaint() const { return dirty; }
@@ -209,10 +211,7 @@ private:
     void commandButton(int idx);
     void beginEdit(int param);
     void endEdit(int param);
-    // Every value the panel sends goes through sendParam. For a short time after the last edit of a
-    // parameter, host values that differ from the panel's own are late echoes of earlier steps of the
-    // same movement (hosts pass the edits on to the sound engine a block or more later) and are not
-    // shown; when that time is over the engine's value is checked once against the panel's.
+    // Hold local values during an edit. Reconcile to the engine without writing on idle.
     void sendParam(int param, int v);
     void showValue(const Ctl& c);                  // slider value in the tab while it moves
     bool gestureOn(int param) const;               // a drag or wheel gesture of the panel holds this parameter
@@ -222,7 +221,6 @@ private:
     static constexpr int kWheelGestureMs = 350;
     int ownVal[256];
     int guardMs[256];
-    bool resent[256];
     int wheelParam = -1, wheelIdleMs = 0;
 
     std::string bgName = "default";

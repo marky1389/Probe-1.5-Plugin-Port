@@ -46,7 +46,7 @@ constexpr size_t kMaxEmbedded = (size_t)48 << 20;   // samples stored in a proje
 
 bool SeqDoc::empty() const
 {
-    for (int t = 0; t < seq::kTracks; t++) if (!names[t].empty()) return false;
+    for (int t = 0; t < seq::kTracks; t++) if (!names[t].empty() || !sampleNames[t].empty() || !samplePaths[t].empty()) return false;
     const seq::Song def;
     const std::string none[seq::kTracks];
     if (seq::savePSQ(song, names) != seq::savePSQ(def, none)) return false;
@@ -57,7 +57,7 @@ bool SeqDoc::empty() const
 void SeqDoc::clearAll()
 {
     song.clearAll();
-    for (int t = 0; t < seq::kTracks; t++) { names[t].clear(); samples[t].reset(); sampleFiles[t].reset(); samplePaths[t].clear(); }
+    for (int t = 0; t < seq::kTracks; t++) { names[t].clear(); sampleNames[t].clear(); samples[t].reset(); sampleFiles[t].reset(); samplePaths[t].clear(); }
     for (int k = 0; k <= seq::kTabs; k++) {
         if (tabLoaded[k]) tabGen[k]++;
         tabLoaded[k] = false;
@@ -85,8 +85,14 @@ std::vector<uint8_t> SeqDoc::serialize() const
         w.bytes(tabs[k].savePSF());
     }
     size_t embedded = 0;
+    bool dormant = false;
     for (int t = 0; t < seq::kTracks; t++) {
-        if (song.tracks[t].type != 1 || !samples[t]) { w.u8(0); continue; }
+        if (song.tracks[t].type != 1 && !sampleNames[t].empty()) dormant = true;
+        if (!samples[t]) {
+            if (!samplePaths[t].empty()) { w.u8(3); w.str(samplePaths[t]); }
+            else w.u8(0);
+            continue;
+        }
         const std::shared_ptr<const std::vector<uint8_t>>& f = sampleFiles[t];
         if (f && embedded + f->size() <= kMaxEmbedded) {     // a file from disk: stored with the project
             embedded += f->size();
@@ -101,6 +107,11 @@ std::vector<uint8_t> SeqDoc::serialize() const
         }
     }
     w.u8((uint8_t)(armed >= 0 && armed <= 2 ? armed : 0));
+    // Optional v1 trailer. Older readers stop at the arm byte.
+    if (dormant) {
+        w.u32(0x454d414e); // NAME
+        for (int t = 0; t < seq::kTracks; ++t) w.str(sampleNames[t]);
+    }
     return w.b;
 }
 
@@ -122,32 +133,42 @@ bool SeqDoc::deserialize(const uint8_t* data, size_t size, std::string* err)
         const std::vector<uint8_t> psf = r.bytes((size_t)1 << 20);
         if (!r.ok) break;
         Patch p;
-        if (!p.loadPSF(psf.data(), psf.size(), nullptr)) continue;
+        if (!p.loadPSF(psf.data(), psf.size(), err)) return false;
         p.name = name;
         d.tabs[k] = p;
         d.tabLoaded[k] = true;
     }
+    size_t embedded = 0;
+    bool kit[seq::kTracks] = {};
     for (int t = 0; t < seq::kTracks && r.ok; t++) {
+        if (d.song.tracks[t].type == 1) d.sampleNames[t] = d.names[t];
         const uint8_t kind = r.u8();
         if (kind == 1) {
-            d.samples[t] = builtinSampleFor(d.names[t]);
+            kit[t] = true;
         } else if (kind == 2 || kind == 3) {
             std::vector<uint8_t> file;
             std::string path;
             if (kind == 2) {
-                file = r.bytes(kMaxEmbedded);
+                file = r.bytes(kMaxEmbedded - embedded);
+                embedded += file.size();
                 path = r.str(4096);
             } else {
                 path = r.str(4096);
                 if (r.ok && (isNetworkPath(path) || !readFile(path, file))) file.clear();   // (64 MB at most)
             }
             if (!r.ok) break;
+            d.samplePaths[t] = path; // keep the reference even if the volume is offline
             std::shared_ptr<seq::Sample> s = std::make_shared<seq::Sample>();
             if (!file.empty() && seq::decodeWav(file.data(), file.size(), *s, nullptr)) {
                 d.samples[t] = s;
                 d.sampleFiles[t] = std::make_shared<const std::vector<uint8_t>>(std::move(file));
-                d.samplePaths[t] = path;
+            } else if (kind == 2) {
+                if (err) *err = "invalid embedded sample";
+                return false;
             }
+        } else if (kind != 0) {
+            if (err) *err = "invalid sample type";
+            return false;
         }
     }
     if (!r.ok) { if (err) *err = "truncated sequence"; return false; }
@@ -155,6 +176,15 @@ bool SeqDoc::deserialize(const uint8_t* data, size_t size, std::string* err)
         const uint8_t a = r.u8();
         d.armed = a <= 2 ? a : 0;
     }
+    if (r.pos < r.n && r.u32() == 0x454d414e) {
+        for (int t = 0; t < seq::kTracks; ++t) {
+            const std::string name = r.str(4096);
+            if (d.song.tracks[t].type != 1) d.sampleNames[t] = name;
+        }
+    }
+    if (!r.ok) { if (err) *err = "truncated sample names"; return false; }
+    for (int t = 0; t < seq::kTracks; ++t)
+        if (kit[t]) d.samples[t] = builtinSampleFor(d.sampleNames[t]);
     // keep the generations increasing so the audio side reloads every tab
     for (int k = 0; k <= seq::kTabs; k++) d.tabGen[k] = tabGen[k] + 1;
     *this = d;

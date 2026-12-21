@@ -15,7 +15,10 @@ note() { echo "$1: $2${3:+ - $3}" | tee -a "$SUMMARY"; [ "$2" = FAIL ] && FAILED
 group() { echo "::group::$1"; }
 endgroup() { echo "::endgroup::"; }
 
-PLUG="$HOME/Library/Audio/Plug-Ins"
+# Validate the actual built bundles. Never touch any installed plug-ins or user settings.
+PLUG="$ROOT/bin"
+rm -f "$OUT/validated.sha256"
+export HOME="$(mktemp -d "$OUT/validator-home.XXXXXXXX")" || exit 1
 BUNDLES="PROBE.vst3 PROBE.vst PROBE.clap"
 
 # ---------------------------------------------------------------------------------------------------
@@ -41,21 +44,14 @@ for b in $BUNDLES; do
 done
 # fused multiply-adds would change the sound against the x86 builds: none in the engine's code
 nfma=0
+objects=0
 for o in $(find build -name "*.o" | grep -E "/(synth|dsp|tables|patch|seqplay|sequence|ProbePlugin|Params)\.cpp\.o$"); do
-    c=$(otool -tv "$o" | grep -cE "\sf(n)?m(add|sub)\s" || true)
+    objects=$((objects + 1))
+    c=$(otool -tv "$o" | grep -cE "[[:space:]]f(n)?m(add|sub)[[:space:]]" || true)
     echo "$o $c" >> "$LOGS/fma.txt"
     nfma=$((nfma + c))
 done
-[ "$nfma" -eq 0 ] && note "no FMA in engine code" PASS || note "no FMA in engine code" FAIL "$nfma fused ops, see logs/fma.txt"
-endgroup
-
-# ---------------------------------------------------------------------------------------------------
-group "install"
-mkdir -p "$PLUG/VST3" "$PLUG/VST" "$PLUG/CLAP"
-rm -rf "$PLUG/VST3/PROBE.vst3" "$PLUG/VST/PROBE.vst" "$PLUG/CLAP/PROBE.clap"
-cp -R bin/PROBE.vst3 "$PLUG/VST3/"
-cp -R bin/PROBE.vst "$PLUG/VST/"
-cp -R bin/PROBE.clap "$PLUG/CLAP/"
+[ "$objects" -ge 8 ] && [ "$nfma" -eq 0 ] && note "no FMA in engine code" PASS || note "no FMA in engine code" FAIL "$nfma fused ops, see logs/fma.txt"
 endgroup
 
 # ---------------------------------------------------------------------------------------------------
@@ -97,9 +93,9 @@ group "editor"
 # a test build of the VST2 (PROBE_TEST_HOOKS): it also reads every drawn frame back from OpenGL
 ( export CFLAGS="-arch arm64 -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET:-11.0}" CXXFLAGS="-arch arm64 -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET:-11.0}" \
          LDFLAGS="-arch arm64 -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET:-11.0}"
-  make -C plugin vst2 PROBE_EXTRA_FLAGS=-DPROBE_TEST_HOOKS DPF_BUILD_DIR="$ROOT/build-test/b" DPF_TARGET_DIR="$ROOT/bin-test" -j"$(sysctl -n hw.ncpu)" ) \
+  make -C plugin vst2 PROBE_EXTRA_FLAGS=-DPROBE_TEST_HOOKS DPF_BUILD_DIR="$ROOT/build-test/b" DPF_TARGET_DIR="$ROOT/bin-test" -j"$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" ) \
     > "$LOGS/test_build.txt" 2>&1 || echo "test build failed"
-clang++ -std=gnu++17 -fobjc-arc tools/mac/ui_vst2.mm -framework Cocoa -o "$TOOLS/ui_vst2" >> "$LOGS/hosts_build.txt" 2>&1
+clang++ -std=gnu++17 -fobjc-arc -mmacosx-version-min="${MACOSX_DEPLOYMENT_TARGET:-11.0}" tools/mac/ui_vst2.mm -framework Cocoa -o "$TOOLS/ui_vst2" >> "$LOGS/hosts_build.txt" 2>&1
 shots() {   # name bundle prefix [--hidpi]; the test build also writes its OpenGL frames
     local name="$1" bundle="$2" prefix="$3"; shift 3
     if [ "$name" = shipped ]; then HOME="$RH" "$TOOLS/ui_vst2" "$bundle" "$prefix" "$@" > "$LOGS/ui_$name.txt" 2>&1
@@ -108,8 +104,8 @@ shots() {   # name bundle prefix [--hidpi]; the test build also writes its OpenG
     grep -v "TODO" "$LOGS/ui_$name.txt" | head -80
     return $rc
 }
-changed() {   # log capture: the percentage of the window that differs from capture 1
-    grep -E "^capture $2: [0-9.]+ % of the window differs" "$1" | sed -E 's/^capture [0-9]+: ([0-9.]+) %.*/\1/'
+changed() {   # log capture: the percentage of the panel that differs from capture 1
+    grep -E "^capture $2: [0-9.]+ % of the panel differs" "$1" | sed -E 's/^capture [0-9]+: ([0-9.]+) %.*/\1/'
 }
 over() { [ -n "$1" ] && awk "BEGIN{exit !($1 > $2)}"; }
 shots shipped bin/PROBE.vst "$R/editor"; rc=$?
@@ -149,6 +145,8 @@ if [ ! -x "$TOOLS/clap-validator" ]; then
             gh release download "$tag" --repo free-audio/clap-validator --pattern "$pat" --dir "$TOOLS/cv" >>"$LOGS/clap_validator_download.txt" 2>&1 && break
         done
         (cd "$TOOLS/cv" && for f in *; do case "$f" in *.tar.gz|*.tgz) tar xzf "$f";; *.zip) unzip -oq "$f";; esac; done) 2>/dev/null
+        # Some releases wrap the tarball in a zip.
+        (cd "$TOOLS/cv" && for f in *.tar.gz *.tgz; do [ ! -f "$f" ] || tar xzf "$f"; done) 2>/dev/null
         f=$(find "$TOOLS/cv" -name clap-validator -type f 2>/dev/null | head -1)
         if [ -n "$f" ]; then cp "$f" "$TOOLS/clap-validator"; chmod +x "$TOOLS/clap-validator"; break; fi
     done
@@ -161,10 +159,10 @@ fi
 if [ -x "$TOOLS/clap-validator" ]; then
     "$TOOLS/clap-validator" validate --in-process bin/PROBE.clap > "$LOGS/clap_validator.txt" 2>&1; rc=$?
     tail -15 "$LOGS/clap_validator.txt"
-    [ $rc -eq 0 ] && note "clap-validator" PASS "$(grep -E '^[0-9]+ tests run' "$LOGS/clap_validator.txt" | tail -1)" \
+    [ $rc -eq 0 ] && grep -Eq "^[1-9][0-9]* tests run" "$LOGS/clap_validator.txt" && note "clap-validator" PASS "$(grep -E '^[0-9]+ tests run' "$LOGS/clap_validator.txt" | tail -1)" \
                   || note "clap-validator" FAIL "exit $rc, see logs/clap_validator.txt"
 else
-    note "clap-validator" INFO "could not be downloaded"
+    note "clap-validator" FAIL "could not be downloaded"
 fi
 endgroup
 
@@ -176,7 +174,7 @@ if [ ! -d "$TOOLS/pluginval.app" ]; then
 fi
 PV="$TOOLS/pluginval.app/Contents/MacOS/pluginval"
 if [ -x "$PV" ]; then
-    for b in "$PLUG/VST3/PROBE.vst3"; do
+    for b in "$PLUG/PROBE.vst3"; do
         n=$(basename "$b")
         # three rounds in random order: a crash that depends on timing shows up more reliably
         perl -e 'alarm shift; exec @ARGV' 2400 "$PV" --strictness-level 10 --validate-in-process --timeout-ms 600000 --verbose \
@@ -187,7 +185,7 @@ if [ -x "$PV" ]; then
         [ $rc -eq 0 ] && note "pluginval $n (strictness 10, with editor, 3 rounds)" PASS || note "pluginval $n" FAIL "exit $rc, see logs/pluginval_$n.txt"
     done
 else
-    note "pluginval" INFO "could not be downloaded"
+    note "pluginval" FAIL "could not be downloaded"
 fi
 endgroup
 
@@ -198,18 +196,29 @@ if [ ! -x "$VAL" ]; then
     (cd "$TOOLS" && git clone --quiet --depth 1 --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git \
         && cmake -S vst3sdk -B vst3sdk/build -DCMAKE_BUILD_TYPE=Release -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF \
                -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=OFF -DSMTG_ENABLE_VSTGUI_SUPPORT=OFF -DSMTG_CREATE_PLUGIN_LINK=OFF > "$LOGS/vst3sdk_cmake.txt" 2>&1 \
-        && cmake --build vst3sdk/build --config Release --target validator -j"$(sysctl -n hw.ncpu)" > "$LOGS/vst3sdk_build.txt" 2>&1) || true
+        && cmake --build vst3sdk/build --config Release --target validator -j"$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" > "$LOGS/vst3sdk_build.txt" 2>&1) || true
     [ -x "$VAL" ] || VAL=$(find "$TOOLS/vst3sdk/build" -name validator -type f -perm -u+x 2>/dev/null | head -1)
 fi
 if [ -n "$VAL" ] && [ -x "$VAL" ]; then
-    "$VAL" -e "$PLUG/VST3/PROBE.vst3" > "$LOGS/vst3_validator.txt" 2>&1; rc=$?
+    "$VAL" -e "$PLUG/PROBE.vst3" > "$LOGS/vst3_validator.txt" 2>&1; rc=$?
     res=$(grep -E "Result: [0-9]+ tests passed" "$LOGS/vst3_validator.txt" | tail -1)
     echo "$res"
     [ $rc -eq 0 ] && echo "$res" | grep -q ", 0 tests failed" && note "VST3 validator -e" PASS "$res" || note "VST3 validator -e" FAIL "exit $rc $res"
 else
-    note "VST3 validator" INFO "could not be built (see logs/vst3sdk_*.txt)"
+    note "VST3 validator" FAIL "could not be built (see logs/vst3sdk_*.txt)"
 fi
 endgroup
 
+group "PROBE regression suite"
+if bash tests/mac/run.sh > "$LOGS/reliability.txt" 2>&1; then
+    note "Mac audio references, recall, MIDI, automation, effects, matrix and sanitizers" PASS
+else
+    tail -30 "$LOGS/reliability.txt"
+    note "PROBE regression suite" FAIL "see logs/reliability.txt"
+fi
+endgroup
+if [ "$FAILED" = 0 ]; then
+    shasum -a 256 bin/PROBE.{vst3,vst,clap}/Contents/MacOS/PROBE > "$OUT/validated.sha256" || exit 1
+fi
 echo; echo "== summary"; cat "$SUMMARY"
 exit $FAILED

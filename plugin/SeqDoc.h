@@ -23,6 +23,7 @@ struct SeqDoc {
     // samples of the sample tracks: decoded data, and the original file when it is not built in
     std::shared_ptr<const seq::Sample> samples[seq::kTracks];
     std::shared_ptr<const std::vector<uint8_t>> sampleFiles[seq::kTracks];
+    std::string sampleNames[seq::kTracks];              // retained while this track is set to a synth tab
     std::string samplePaths[seq::kTracks];              // the file a sample was read from (when known)
     std::string fileName;                               // .psq name (window title)
     int pattern = 0;                                    // pattern shown in the editor (0..15)

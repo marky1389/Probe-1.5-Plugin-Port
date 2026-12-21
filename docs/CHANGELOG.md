@@ -1,6 +1,18 @@
 # PROBE 1.5 — plugin port changelog
 
-Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as version 1.5.*n* (CLv7 = 1.5.7). The two builds delivered in the first session are listed together as CLv1, because the second one finished the first.
+Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as version 1.5.*n* (CLv8 = 1.5.8). The two builds delivered in the first session are listed together as CLv1, because the second one finished the first.
+
+---
+
+## PROBE 1.5 CLv8 — Project recall and live performance
+
+- **Opening projects.** A host-synced pattern starts on the saved pattern and step. Saving again before the first audio callback keeps the armed state. A malformed sequence leaves the current song intact. Pending additive edits no longer overwrite a newer patch.
+- **Samples and songs.** Switching a track between sample and synth keeps the sample identity. Missing WAV links survive a save. The editor reports missing media and asks before replacing a shared instrument. It protects adjacent patterns and the end of the song list during edits.
+- **Performance.** Dense MIDI traffic reserves room for note and pedal releases. An exhausted release queue triggers a reset. The VST3 pitch wheel reaches full up, accepts parameter-only updates and reports an unlimited tail for held notes and feedback. CLAP resets clear active audio. The editor finishes gestures and releases its keyboard on focus loss or close.
+- **Effects.** The panel accepts automation after a gesture. Held arrows remain visible. Delay edits show the nominal time or modulation rate. With context menus enabled, right-click TIME to set a division of the current host tempo once. Legacy Delay Mod Frequency values below 1 display as 1.
+- **Matrix.** The original four links stay in place. Direct CTL1 and AFTO routes appear as MIDI. Overview protects occupied links, including hidden PAN assignments, and offers a choice for overlapping routes. Use SOURCE to clear a whole link.
+- **Files and output.** The plug-in checks state boundaries and writes through temporary files. At the host and recording outputs it replaces non-finite samples with zero and caps over-range samples at ±1, even if you disable the default ±0.99 clip. This guard does not control listening volume.
+- **Compatibility.** The engine, effects, factory data and parameter IDs remain unchanged. The Mac tests pin CLv7 reference audio and preserve the existing dependence of delay timing on event positions. The release checks target macOS on Apple Silicon.
 
 ---
 
@@ -27,7 +39,7 @@ Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as v
 ## PROBE 1.5 CLv6 — Clicks, knob moves, POLY, PAN rows, host-tempo arpeggio
 
 **Fixed**
-- **Clicks with small host buffers or close events.** The VCA and filter ramps of the original (over a 512-sample control block) were squeezed into whatever block the host's buffer or the next MIDI event left, a few samples in the worst case. Every voice now keeps the original's control grid of its own, counted from its note on and note off, and its ramps run across as many host buffers as they need. The output is now the same for every buffer size, and identical to CLv5 on the original's block timing.
+- **Clicks with small host buffers or close events.** The VCA and filter ramps of the original (over a 512-sample control block) were squeezed into whatever block the host's buffer or the next MIDI event left, a few samples in the worst case. Every voice now keeps the original's control grid of its own, counted from its note on and note off, and its ramps run across as many host buffers as they need. This preserved the CLv5 result on the original block timing. Later testing found buffer-dependent differences with Follow host buffer enabled. See section 11 of README-PORTING.md.
 - **Fast knob moves.**
   - A slider at the bottom of its travel could still be a few steps above 0 (a VCO level "at 0" still sounded faintly): the knob now follows the pointer pixel by pixel, and the bottom pixel is exactly the minimum, the top exactly the maximum. The mouse wheel stops exactly at both ends too.
   - Hosts pass the editor's values on to the plugin a block or more later; during a fast movement the panel showed those older values, the knob jumped back, and wheel notches were lost. The panel now keeps its own value while it is being moved and briefly afterwards, then checks that the plugin ended on it (and sends it once more if a host delivered an older step last).

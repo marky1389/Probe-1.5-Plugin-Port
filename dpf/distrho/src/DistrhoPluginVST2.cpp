@@ -784,83 +784,56 @@ public:
             if (value <= 1 || ptr == nullptr)
                 return 0;
 
-            const size_t chunkSize = static_cast<size_t>(value);
-
-            const char* key   = (const char*)ptr;
-            const char* value = nullptr;
-            size_t size, bytesRead = 0;
-
-            while (bytesRead < chunkSize)
-            {
-                if (key[0] == '\0')
-                    break;
-
-                size  = std::strlen(key)+1;
-                value = key + size;
-                bytesRead += size;
-
-                setStateFromUI(key, value);
-
-               #if DISTRHO_PLUGIN_HAS_UI
-                if (fVstUI != nullptr)
-                {
-                    // TODO skip DSP only states
-                    fVstUI->setStateFromPlugin(key, value);
+            // Two NUL-delimited tables, each ended by an empty key. A state-only
+            // chunk is valid too. Check all boundaries before applying any field.
+            if (value > (96 << 20)) return 0;
+            const char* cursor = static_cast<const char*>(ptr);
+            const char* const end = cursor + value;
+            struct Entry { const char* key; const char* text; float number; bool param; };
+            std::vector<Entry> entries;
+            const ScopedSafeLocale locale;
+            for (int group = 0; group < 2 && cursor < end; ++group) {
+                while (cursor < end && *cursor != '\0') {
+                    if (entries.size() >= 4096) return 0;
+                    const char* const key = cursor;
+                    const char* const keyEnd = static_cast<const char*>(std::memchr(key, 0, end-key));
+                    if (!keyEnd || keyEnd+1 == end) return 0;
+                    const char* const text = keyEnd+1;
+                    const char* const textEnd = static_cast<const char*>(std::memchr(text, 0, end-text));
+                    if (!textEnd) return 0;
+                    float number = 0.f;
+                    if (group) {
+                        char* stop = nullptr;
+                        number = std::strtof(text, &stop);
+                        if (stop == text || stop != textEnd || !std::isfinite(number)) return 0;
+                    }
+                    entries.push_back({key, text, number, group != 0});
+                    cursor = textEnd+1;
                 }
-               #endif
-
-                // get next key
-                size = std::strlen(value)+1;
-                key  = value + size;
-                bytesRead += size;
+                if (cursor == end) return 0;
+                ++cursor;
             }
+            if (cursor != end || entries.empty()) return 0;
 
             const uint32_t paramCount = fPlugin.getParameterCount();
-
-            if (bytesRead+4 < chunkSize && paramCount != 0)
-            {
-                ++key;
-                float fvalue;
-
-                while (bytesRead < chunkSize)
-                {
-                    if (key[0] == '\0')
-                        break;
-
-                    size  = std::strlen(key)+1;
-                    value = key + size;
-                    bytesRead += size;
-
-                    // find parameter with this symbol, and set its value
-                    for (uint32_t i=0; i<paramCount; ++i)
-                    {
-                        if (fPlugin.isParameterOutputOrTrigger(i))
-                            continue;
-                        if (fPlugin.getParameterSymbol(i) != key)
-                            continue;
-
-                        if (fPlugin.getParameterHints(i) & kParameterIsInteger)
-                        {
-                            fvalue = std::atoi(value);
-                        }
-                        else
-                        {
-                            const ScopedSafeLocale ssl;
-                            fvalue = std::atof(value);
-                        }
-
-                        fPlugin.setParameterValue(i, fvalue);
-                       #if DISTRHO_PLUGIN_HAS_UI
-                        if (fVstUI != nullptr)
-                            setParameterValueFromPlugin(i, fvalue);
-                       #endif
-                        break;
-                    }
-
-                    // get next key
-                    size = std::strlen(value)+1;
-                    key  = value + size;
-                    bytesRead += size;
+            for (const Entry& entry : entries) {
+                if (!entry.param) {
+                    setStateFromUI(entry.key, entry.text);
+                   #if DISTRHO_PLUGIN_HAS_UI
+                    if (fVstUI != nullptr)
+                        fVstUI->setStateFromPlugin(entry.key, entry.text);
+                   #endif
+                    continue;
+                }
+                for (uint32_t i=0; i<paramCount; ++i) {
+                    if (fPlugin.isParameterOutputOrTrigger(i) || fPlugin.getParameterSymbol(i) != entry.key)
+                        continue;
+                    fPlugin.setParameterValue(i, entry.number);
+                   #if DISTRHO_PLUGIN_HAS_UI
+                    if (fVstUI != nullptr)
+                        setParameterValueFromPlugin(i, fPlugin.getParameterValue(i));
+                   #endif
+                    break;
                 }
             }
 
@@ -889,15 +862,9 @@ public:
                         break;
                     if (vstEvent->type != 1)
                         continue;
-                    if (fMidiEventCount >= kMaxMidiEvents)
-                        break;
-
-                    const VstMidiEvent& vstMidiEvent(events->events[i]->midi);
-
-                    MidiEvent& midiEvent(fMidiEvents[fMidiEventCount++]);
-                    midiEvent.frame  = vstMidiEvent.deltaFrames;
-                    midiEvent.size   = 3;
-                    std::memcpy(midiEvent.data, vstMidiEvent.midiData, sizeof(uint8_t)*3);
+                    const VstMidiEvent& ev(events->events[i]->midi);
+                    appendMidiInput(fMidiEvents, fMidiEventCount, ev.deltaFrames < 0 ? 0 : ev.deltaFrames,
+                                    ev.midiData[0], ev.midiData[1], ev.midiData[2]);
                 }
             }
             break;
@@ -1029,7 +996,7 @@ public:
 
         if (const VstTimeInfo* const vstTimeInfo = (const VstTimeInfo*)hostCallback(VST_HOST_OPCODE_07, 0, kWantVstTimeFlags))
         {
-            fTimePosition.frame   = vstTimeInfo->samplePos;
+            fTimePosition.frame = vstTimeInfo->samplePos >= 0 && vstTimeInfo->samplePos < 9.e18 ? vstTimeInfo->samplePos : 0;
             fTimePosition.playing = vstTimeInfo->flags & 0x2;
 
             // ticksPerBeat is not possible with VST2
@@ -1042,7 +1009,8 @@ public:
 
             // PROBE port: a time signature such as 1/8 or 3/16 (or an invalid 0) divided by zero below
             if ((vstTimeInfo->flags & 0x2200) == 0x2200
-                && vstTimeInfo->timeSigNumerator > 0 && vstTimeInfo->timeSigDenominator > 0)
+                && vstTimeInfo->timeSigNumerator > 0 && vstTimeInfo->timeSigNumerator <= 65535
+                && vstTimeInfo->timeSigDenominator > 0 && std::abs(vstTimeInfo->ppqPos) < INT32_MAX - 1)
             {
                 const double ppqPos    = std::abs(vstTimeInfo->ppqPos);
                 const int    ppqPerBar = std::max(1, vstTimeInfo->timeSigNumerator * 4 / vstTimeInfo->timeSigDenominator);

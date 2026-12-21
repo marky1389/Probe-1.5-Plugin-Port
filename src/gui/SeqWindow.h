@@ -98,7 +98,7 @@ private:
     int selTrack = 0;
     int hoverName = -1;
     Drag drag = kDragNone;
-    int dragT = -1, dragS = -1, dragY0 = 0, dragX0 = 0, dragV0 = 0;
+    int dragT = -1, dragS = -1, dragY0 = 0, dragV0 = 0;
     bool dragMoved = false, noteCreated = false;
     int lastMods = 0;
 

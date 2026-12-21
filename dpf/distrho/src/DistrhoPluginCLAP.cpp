@@ -44,6 +44,8 @@
 #endif
 
 #include <map>
+#include <cstdlib>
+#include <cctype>
 #include <vector>
 
 #include "clap/entry.h"
@@ -868,7 +870,12 @@ public:
         }
         else
         {
-            fHost->request_restart(fHost);
+            // CLAP reset runs between audio callbacks. PROBE's activation clears the
+            // existing voices, MIDI queue and effect history, retaining the loaded patch.
+            if (fPlugin.isActive()) {
+                fPlugin.deactivate();
+                fPlugin.activate();
+            }
         }
     }
 
@@ -944,7 +951,7 @@ public:
 
             // PROBE port: an invalid time signature (0 beats per bar) divided by zero below
             if ((transport->flags & (CLAP_TRANSPORT_HAS_BEATS_TIMELINE|CLAP_TRANSPORT_HAS_TIME_SIGNATURE)) == (CLAP_TRANSPORT_HAS_BEATS_TIMELINE|CLAP_TRANSPORT_HAS_TIME_SIGNATURE)
-                && transport->tsig_num > 0 && transport->tsig_denom > 0)
+                && transport->tsig_num > 0 && transport->tsig_denom > 0 && (transport->song_pos_beats >> 31) < INT32_MAX)
             {
                 if (transport->song_pos_beats >= 0)
                 {
@@ -1006,17 +1013,20 @@ public:
                 {
                     const clap_event_header_t* const event = inputEvents->get(inputEvents, i);
 
+                    if (!event || event->space_id != 0) continue;
                     switch (event->type)
                     {
                     case CLAP_EVENT_NOTE_ON:
                        #if DISTRHO_PLUGIN_WANT_MIDI_INPUT
                         // BUG: even though we only report CLAP_NOTE_DIALECT_MIDI as supported, Bitwig sends us this anyway
+                        if (event->size != sizeof(clap_event_note_t)) break;
                         addNoteEvent(reinterpret_cast<const clap_event_note_t*>(event), true);
                        #endif
                         break;
                     case CLAP_EVENT_NOTE_OFF:
                        #if DISTRHO_PLUGIN_WANT_MIDI_INPUT
                         // BUG: even though we only report CLAP_NOTE_DIALECT_MIDI as supported, Bitwig sends us this anyway
+                        if (event->size != sizeof(clap_event_note_t)) break;
                         addNoteEvent(reinterpret_cast<const clap_event_note_t*>(event), false);
                        #endif
                         break;
@@ -1104,14 +1114,18 @@ public:
            #if DISTRHO_PLUGIN_NUM_OUTPUTS != 0
             float** const audioOutputs = fAudioOutputs;
 
+            if (!process->audio_outputs) return false;
             uint32_t out=0;
             for (uint32_t i=0; i<process->audio_outputs_count; ++i)
             {
                 const clap_audio_buffer_t& outputs(process->audio_outputs[i]);
                 DISTRHO_SAFE_ASSERT_CONTINUE(outputs.channel_count != 0);
 
-                for (uint32_t j=0; j<outputs.channel_count; ++j, ++out)
+                if (!outputs.data32 || outputs.channel_count > DISTRHO_PLUGIN_NUM_OUTPUTS - out) return false;
+                for (uint32_t j=0; j<outputs.channel_count; ++j, ++out) {
+                    if (!outputs.data32[j]) return false;
                     audioOutputs[out] = outputs.data32[j];
+                }
             }
 
             if (fUsingCV)
@@ -1261,6 +1275,7 @@ public:
 
     bool getParameterValueForString(const clap_id param_id, const char* const display, double* const value) const
     {
+        if (param_id >= fPlugin.getParameterCount() || !display || !value) return false;
         const ParameterEnumerationValues& enumValues(fPlugin.getParameterEnumValues(param_id));
         const bool isInteger = fPlugin.isParameterInteger(param_id);
 
@@ -1273,11 +1288,14 @@ public:
             }
         }
 
-        if (isInteger)
-            *value = std::atoi(display);
-        else
-            *value = std::atof(display);
-
+        char* end = nullptr;
+        const double parsed = std::strtod(display, &end);
+        if (end == display || !std::isfinite(parsed)) return false;
+        while (*end && std::isspace(static_cast<unsigned char>(*end))) ++end;
+        const ParameterRanges& range = fPlugin.getParameterRanges(param_id);
+        if (*end || parsed < range.min || parsed > range.max || (isInteger && std::trunc(parsed) != parsed))
+            return false;
+        *value = parsed;
         return true;
     }
 
@@ -1291,7 +1309,7 @@ public:
             {
                 const clap_event_header_t* const event = in->get(in, i);
 
-                if (event->type != CLAP_EVENT_PARAM_VALUE)
+                if (!event || event->type != CLAP_EVENT_PARAM_VALUE)
                     continue;
                 if (event->space_id != 0)
                     continue;
@@ -1343,33 +1361,25 @@ public:
     {
         DISTRHO_SAFE_ASSERT_UINT_RETURN(event->port_index == 0, event->port_index,);
 
-        if (fMidiEventCount == kMaxMidiEvents)
-            return;
-
-        MidiEvent& midiEvent(fMidiEvents[fMidiEventCount++]);
-        midiEvent.frame = event->header.time;
-        midiEvent.size  = 3;
-        midiEvent.data[0] = (isOn ? 0x90 : 0x80) | (event->channel & 0x0F);
-        midiEvent.data[1] = std::max(0, std::min(127, static_cast<int>(event->key)));
-        midiEvent.data[2] = std::max(0, std::min(127, static_cast<int>(event->velocity * 127 + 0.5)));
+        if (!std::isfinite(event->velocity)) return;
+        appendMidiInput(fMidiEvents, fMidiEventCount, event->header.time,
+                        (isOn ? 0x90 : 0x80) | (event->channel & 0x0F),
+                        std::max(0, std::min(127, static_cast<int>(event->key))),
+                        static_cast<uint8_t>(std::max(0.0, std::min(1.0, event->velocity)) * 127 + 0.5));
     }
 
     void addMidiEvent(const clap_event_midi_t* const event) noexcept
     {
         DISTRHO_SAFE_ASSERT_UINT_RETURN(event->port_index == 0, event->port_index,);
 
-        if (fMidiEventCount == kMaxMidiEvents)
-            return;
-
-        MidiEvent& midiEvent(fMidiEvents[fMidiEventCount++]);
-        midiEvent.frame = event->header.time;
-        midiEvent.size  = 3;
-        std::memcpy(midiEvent.data, event->data, 3);
+        appendMidiInput(fMidiEvents, fMidiEventCount, event->header.time,
+                        event->data[0], event->data[1], event->data[2]);
     }
    #endif
 
     void setParameterValueFromEvent(const clap_event_param_value_t* const event)
     {
+        if (event->param_id >= fPlugin.getParameterCount() || !std::isfinite(event->value)) return;
         fCachedParameters.set(event->param_id, event->value);
         fCachedParameters.mark(event->param_id, true);
         fPlugin.setParameterValue(event->param_id, event->value);
@@ -1582,186 +1592,84 @@ public:
        #if DISTRHO_PLUGIN_HAS_UI
         ClapUI* const ui = fUI.get();
        #endif
-        String key, value;
-        bool empty = true;
-        bool hasValue = false;
-        bool fillingKey = true; // if filling key or value
-        char queryingType = 'i'; // can be 'n', 's' or 'p' (none, states, parameters)
+        std::vector<ProbeStateRecord> fields;
+        if (!readProbeState([stream](char* bytes, int32_t size) {
+            return stream->read(stream, bytes, size);
+        }, fPlugin.getProgramCount(), fields)) return false;
 
-        char buffer[512], orig;
-        buffer[sizeof(buffer)-1] = '\xff';
-
-        for (int32_t terminated = 0; terminated == 0;)
+        for (const ProbeStateRecord& field : fields)
         {
-            const int32_t read = stream->read(stream, buffer, sizeof(buffer)-1);
-            DISTRHO_SAFE_ASSERT_INT_RETURN(read >= 0, read, false);
-
-            if (read == 0)
-                return !empty;
-
-            empty = false;
-            for (int32_t i = 0; i < read; ++i)
+            const String key(field.key.c_str()), value(field.value.c_str());
+            if (key == "__dpf_program__")
             {
-                // found terminator, stop here
-                if (buffer[i] == '\xfe')
+                d_debug("found program '%s'", value.buffer());
+
+              #if DISTRHO_PLUGIN_WANT_PROGRAMS
+                const int program = std::atoi(value.buffer());
+                DISTRHO_SAFE_ASSERT_CONTINUE(program >= 0);
+
+                fCurrentProgram = static_cast<uint32_t>(program);
+                fPlugin.loadProgram(fCurrentProgram);
+
+               #if DISTRHO_PLUGIN_HAS_UI
+                if (ui != nullptr)
+                    ui->setProgramFromPlugin(fCurrentProgram);
+               #endif
+              #endif
+            }
+            else if (field.type == 's')
+            {
+                d_debug("found state '%s' '%s'", key.buffer(), value.buffer());
+
+               #if DISTRHO_PLUGIN_WANT_STATE
+                if (fPlugin.wantStateKey(key))
                 {
-                    terminated = 1;
+                    fStateMap[key] = value;
+                    fPlugin.setState(key, value);
+
+                   #if DISTRHO_PLUGIN_HAS_UI
+                    if (ui != nullptr)
+                        ui->setStateFromPlugin(key, value);
+                   #endif
+                }
+               #endif
+            }
+            else if (field.type == 'p')
+            {
+                d_debug("found parameter '%s' '%s'", key.buffer(), value.buffer());
+                float fvalue;
+
+                // find parameter with this symbol, and set its value
+                for (uint32_t j=0; j<fCachedParameters.numParams; ++j)
+                {
+                    if (fPlugin.isParameterOutputOrTrigger(j))
+                        continue;
+                    if (fPlugin.getParameterSymbol(j) != key)
+                        continue;
+
+                    if (fPlugin.getParameterHints(j) & kParameterIsInteger)
+                    {
+                        fvalue = std::atoi(value.buffer());
+                    }
+                    else
+                    {
+                        const ScopedSafeLocale ssl;
+                        fvalue = std::atof(value.buffer());
+                    }
+
+                    fCachedParameters.set(j, fvalue);
+                   #if DISTRHO_PLUGIN_HAS_UI
+                    if (ui != nullptr)
+                    {
+                        // UI parameter updates are handled outside the read loop (after host param restart)
+                        fCachedParameters.mark(j, true);
+                    }
+                   #endif
+                    fPlugin.setParameterValue(j, fvalue);
                     break;
                 }
-
-                // store character at read position
-                orig = buffer[read];
-
-                // place null character to create valid string
-                buffer[read] = '\0';
-
-                // append to temporary vars
-                if (fillingKey)
-                {
-                    key += buffer + i;
-                }
-                else
-                {
-                    value += buffer + i;
-                    hasValue = true;
-                }
-
-                // increase buffer offset by length of string
-                i += std::strlen(buffer + i);
-
-                // restore read character
-                buffer[read] = orig;
-
-                // if buffer offset points to null, we found the end of a string, lets check
-                // (only within the bytes just read: a host may hand the state over in small pieces, and a
-                // string that continues in the next piece must not be ended by a stale byte past them)
-                if (i < read && buffer[i] == '\0')
-                {
-                    // special keys
-                    if (key == "__dpf_state_begin__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 'i' || queryingType == 'n',
-                                                       queryingType, false);
-                        queryingType = 's';
-                        key.clear();
-                        value.clear();
-                        hasValue = false;
-                        continue;
-                    }
-                    if (key == "__dpf_state_end__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 's', queryingType, false);
-                        queryingType = 'n';
-                        key.clear();
-                        value.clear();
-                        hasValue = false;
-                        continue;
-                    }
-                    if (key == "__dpf_parameters_begin__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 'i' || queryingType == 'n',
-                                                       queryingType, false);
-                        queryingType = 'p';
-                        key.clear();
-                        value.clear();
-                        hasValue = false;
-                        continue;
-                    }
-                    if (key == "__dpf_parameters_end__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 'p', queryingType, false);
-                        queryingType = 'x';
-                        key.clear();
-                        value.clear();
-                        hasValue = false;
-                        continue;
-                    }
-
-                    // no special key, swap between reading real key and value
-                    fillingKey = !fillingKey;
-
-                    // if there is no value yet keep reading until we have one
-                    if (! hasValue)
-                        continue;
-
-                    if (key == "__dpf_program__")
-                    {
-                        DISTRHO_SAFE_ASSERT_INT_RETURN(queryingType == 'i', queryingType, false);
-                        queryingType = 'n';
-
-                        d_debug("found program '%s'", value.buffer());
-
-                      #if DISTRHO_PLUGIN_WANT_PROGRAMS
-                        const int program = std::atoi(value.buffer());
-                        DISTRHO_SAFE_ASSERT_CONTINUE(program >= 0);
-
-                        fCurrentProgram = static_cast<uint32_t>(program);
-                        fPlugin.loadProgram(fCurrentProgram);
-
-                       #if DISTRHO_PLUGIN_HAS_UI
-                        if (ui != nullptr)
-                            ui->setProgramFromPlugin(fCurrentProgram);
-                       #endif
-                      #endif
-                    }
-                    else if (queryingType == 's')
-                    {
-                        d_debug("found state '%s' '%s'", key.buffer(), value.buffer());
-
-                       #if DISTRHO_PLUGIN_WANT_STATE
-                        if (fPlugin.wantStateKey(key))
-                        {
-                            fStateMap[key] = value;
-                            fPlugin.setState(key, value);
-
-                           #if DISTRHO_PLUGIN_HAS_UI
-                            if (ui != nullptr)
-                                ui->setStateFromPlugin(key, value);
-                           #endif
-                        }
-                       #endif
-                    }
-                    else if (queryingType == 'p')
-                    {
-                        d_debug("found parameter '%s' '%s'", key.buffer(), value.buffer());
-                        float fvalue;
-
-                        // find parameter with this symbol, and set its value
-                        for (uint32_t j=0; j<fCachedParameters.numParams; ++j)
-                        {
-                            if (fPlugin.isParameterOutputOrTrigger(j))
-                                continue;
-                            if (fPlugin.getParameterSymbol(j) != key)
-                                continue;
-
-                            if (fPlugin.getParameterHints(j) & kParameterIsInteger)
-                            {
-                                fvalue = std::atoi(value.buffer());
-                            }
-                            else
-                            {
-                                const ScopedSafeLocale ssl;
-                                fvalue = std::atof(value.buffer());
-                            }
-
-                            fCachedParameters.set(j, fvalue);
-                           #if DISTRHO_PLUGIN_HAS_UI
-                            if (ui != nullptr)
-                            {
-                                // UI parameter updates are handled outside the read loop (after host param restart)
-                                fCachedParameters.mark(j, true);
-                            }
-                           #endif
-                            fPlugin.setParameterValue(j, fvalue);
-                            break;
-                        }
-                    }
-
-                    key.clear();
-                    value.clear();
-                    hasValue = false;
-                }
             }
+
         }
 
         if (fHostExtensions.params != nullptr)
@@ -2502,6 +2410,7 @@ static bool CLAP_ABI clap_plugin_activate(const clap_plugin_t* const plugin,
                                           uint32_t,
                                           const uint32_t max_frames_count)
 {
+    if (!(sample_rate > 0 && sample_rate <= 1536000) || !max_frames_count || max_frames_count > (1u<<24)) return false;
     d_nextBufferSize = max_frames_count;
     d_nextSampleRate = sample_rate;
 

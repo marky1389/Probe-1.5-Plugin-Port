@@ -1,7 +1,7 @@
 // Opens PROBE's VST2 editor in a window, as a VST host on macOS does (effEditOpen with an NSView), and runs
 // the application normally. It takes screenshots of the window: the panel; after a click on PARM; after a
 // Control-click on the empty panel (its menu); after "About PROBE..." in that menu; after closing About.
-// Each screenshot after the first reports how much of the window changed. With a test build (PROBE_TEST_HOOKS) and PROBE_TEST_GLDUMP set, each
+// Each screenshot after the first reports how much of the panel changed. With a test build (PROBE_TEST_HOOKS) and PROBE_TEST_GLDUMP set, each
 // screenshot also gets the frame the editor last drew, read back from OpenGL (out-prefix-N-gl.png), which
 // shows the drawing even where a virtual machine's screen capture leaves OpenGL content out.
 // usage: ui_vst2 PROBE.vst out-prefix [--hidpi]
@@ -126,6 +126,13 @@ static std::vector<uint8_t> pixels(CGImageRef img)
     CGContextDrawImage(ctx, CGRectMake(0, 0, w, h), img);
     CGContextRelease(ctx);
     CGColorSpaceRelease(cs);
+    // macOS redraws its translucent title bar when another window gains focus.
+    // Compare only the client area, using the actual screenshot's backing scale.
+    const NSSize size = gHolder.bounds.size;
+    if (size.width > 0 && size.height > 0) {
+        const size_t rows = (size_t)(w * size.height / size.width + 0.5);
+        if (rows && rows < h) px.erase(px.begin(), px.begin() + (h - rows) * w * 4);
+    }
     return px;
 }
 
@@ -146,7 +153,7 @@ static void capture(int n)
             size_t diff = 0;
             for (size_t i = 0; i < px.size(); i += 4)
                 if (px[i] != gFirst[i] || px[i + 1] != gFirst[i + 1] || px[i + 2] != gFirst[i + 2]) diff++;
-            printf("capture %d: %.2f %% of the window differs from capture 1\n", n, 400.0 * diff / px.size());
+            printf("capture %d: %.2f %% of the panel differs from capture 1\n", n, 400.0 * diff / px.size());
         }
         CGImageRelease(img);
     } else {
@@ -171,8 +178,9 @@ static void click(double x, double y, Click kind)
                                  windowNumber:gWin.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1.0];
     NSEvent* e2 = [NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:p modifierFlags:m timestamp:t + 0.05
                                  windowNumber:gWin.windowNumber context:nil eventNumber:1 clickCount:1 pressure:0.0];
-    [NSApp postEvent:e1 atStart:NO];
-    [NSApp postEvent:e2 atStart:NO];
+    // Exercise the editor view even when another application is in the foreground.
+    [gHolder.subviews.firstObject mouseDown:e1];
+    [gHolder.subviews.firstObject mouseUp:e2];
     printf("%s click at %.0f, %.0f\n", kind == kControl ? "control" : "left", x, y);
     fflush(stdout);
 }
@@ -263,7 +271,6 @@ int main(int argc, char** argv)
         gHolder = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, w, h)];
         [gWin setContentView:gHolder];
         [gWin makeKeyAndOrderFront:nil];
-        [NSApp activateIgnoringOtherApps:YES];
         fx->dispatcher(fx, effEditOpen, 0, 0, (__bridge void*)gHolder, 0.0f);
         r = nullptr;
         fx->dispatcher(fx, effEditGetRect, 0, 0, &r, 0.0f);

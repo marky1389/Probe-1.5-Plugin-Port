@@ -138,6 +138,7 @@ int main(int argc, char** argv)
         else if (cmd == "param") {
             uint32_t id; double v; ss >> id >> v;
             clap_event_param_value_t p = {}; p.header.size = sizeof(p); p.header.space_id = CLAP_CORE_EVENT_SPACE_ID; p.header.type = CLAP_EVENT_PARAM_VALUE;
+            ss >> p.header.time; // optional offset for automation tests
             p.param_id = id; p.note_id = -1; p.port_index = -1; p.channel = -1; p.key = -1; p.value = v; gIn.add(&p, sizeof(p));
         }
         else if (cmd == "getparam") {
@@ -184,6 +185,7 @@ int main(int argc, char** argv)
             clap_istream_t is = {&b, istreamRead};
             printf("[host] program %s %s\n", n.c_str(), state->load(pl, &is) ? "ok" : "FAILED");
         }
+        else if (cmd == "reset") { pl->reset(pl); }
         else if (cmd == "restart") {    // a new instance (settings file read again)
             pl->stop_processing(pl); pl->deactivate(pl); pl->destroy(pl);
             pl = fac->create_plugin(fac, &gHost, desc->id);

@@ -209,7 +209,7 @@ void paintCtl(Image& out, const Ctl& c, const Scheme& s, bool pressed)
     switch (c.type) {
     case kCtlLcd: {
         blit(t, 0, 0, c.C, 0, 0, c.w, c.h);
-        if (pressed) blit(t, 0x2b, 0, c.A, (c.spin + 1) * 11, 0, 11, 18);
+        if (pressed) blit(t, 0x2b, 0, c.A, (c.spin > 0 ? 2 : c.spin < 0 ? 0 : 1) * 11, 0, 11, 18);
         if (c.fracDen > 0) {
             // a note value (arpeggiator TEMPO with the host tempo): "1/8", "3/16" right-aligned over the
             // three digits and the sign position
@@ -238,7 +238,7 @@ void paintCtl(Image& out, const Ctl& c, const Scheme& s, bool pressed)
     }
     case kCtlIcon: {
         blit(t, 0, 0, c.C, 0, 0, c.w, c.h);
-        if (pressed) blit(t, 0x2b, 0, c.A, (c.spin + 1) * 11, 0, 11, 18);
+        if (pressed) blit(t, 0x2b, 0, c.A, (c.spin > 0 ? 2 : c.spin < 0 ? 0 : 1) * 11, 0, 11, 18);
         const int n = c.maxV - c.minV + 1;
         const int i = std::max(0, std::min(n - 1, c.value - c.minV));
         blit(t, 0, 0, c.B, 0, c.labels[i] * 18, 0x29, 0x11);

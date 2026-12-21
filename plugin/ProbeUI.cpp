@@ -12,6 +12,7 @@
 #include "Settings.h"
 #include "SeqDoc.h"
 #include "../src/gui/Gui.h"
+#include "../src/gui/ToolWindows.h"
 #include "../src/gui/SeqWindow.h"
 
 #include <algorithm>
@@ -183,47 +184,53 @@ class WavWriter {
 public:
     ~WavWriter() { close(); }
 
-    bool open(const std::string& path, int sampleRate)
+    bool open(const std::string& path, int sampleRate, bool allowReplace)
     {
         close();
-        f = openUtf8(path, "wb");
+        destination = path;
+        replace = allowReplace;
+        failed = false;
+        f = openTemporary(path, temporary);
         if (f == nullptr) return false;
         rate = sampleRate;
         nFrames = 0;
         uint8_t h[44];
         header(h);
-        if (std::fwrite(h, 1, 44, f) != 44) { std::fclose(f); f = nullptr; return false; }
+        if (std::fwrite(h, 1, 44, f) != 44) { failed = true; close(); return false; }
         return true;
     }
 
     void write(const float* lr, uint32_t frames)
     {
-        if (f == nullptr || frames == 0) return;
+        if (f == nullptr || frames == 0 || failed) return;
         constexpr uint64_t kMaxFrames = (0xFFFFFFFFull - 44) / 4;
-        if (nFrames + frames > kMaxFrames) frames = (uint32_t)(kMaxFrames - nFrames);
+        if (nFrames + frames > kMaxFrames) { failed = true; return; }
         tmp.resize((size_t)frames * 4);
         for (uint32_t i = 0; i < frames * 2; i++) {
             float x = lr[i];
-            if (!(x == x)) x = 0.0f;
+            if (!std::isfinite(x)) x = 0.0f;
             x = std::max(-1.0f, std::min(1.0f, x));
             const int v = (int)std::lrint(x * 32767.0f);
             tmp[2 * i] = (uint8_t)(v & 0xff);
             tmp[2 * i + 1] = (uint8_t)((v >> 8) & 0xff);
         }
         if (std::fwrite(tmp.data(), 1, tmp.size(), f) == tmp.size()) nFrames += frames;
+        else failed = true;
     }
 
-    void close()
+    bool close()
     {
-        if (f == nullptr) return;
+        if (f == nullptr) return !failed;
         uint8_t h[44];
         header(h);
-        std::fseek(f, 0, SEEK_SET);
-        std::fwrite(h, 1, 44, f);
-        std::fclose(f);
+        if (std::fseek(f, 0, SEEK_SET) != 0 || std::fwrite(h, 1, 44, f) != 44) failed = true;
+        if (std::fclose(f) != 0) failed = true;
         f = nullptr;
+        failed = !finishTemporary(temporary, destination, !failed, replace);
+        return !failed;
     }
 
+    bool hasFailed() const { return failed; }
     bool isOpen() const { return f != nullptr; }
     uint64_t frames() const { return nFrames; }
     int sampleRate() const { return rate; }
@@ -242,6 +249,8 @@ private:
     }
 
     FILE* f = nullptr;
+    std::string destination, temporary;
+    bool replace = false, failed = false;
     int rate = 44100;
     uint64_t nFrames = 0;
     std::vector<uint8_t> tmp;
@@ -459,6 +468,7 @@ public:
                 if (!isPatchParam(i)) fGui->setParamValue(i, (int)std::lround(fPlugin->uiParamValue(i)));
             fSeqSerialSeen = fPlugin->uiSeqSerial();
             fSeqDoc = fPlugin->uiSeqDoc();
+            reportMissingSamples();
         }
         fLastTick = std::chrono::steady_clock::now();
     }
@@ -475,9 +485,14 @@ protected:
     // -----------------------------------------------------------------------------------------------------------------
     // host -> UI
 
+    void uiFocus(bool focus, DGL_NAMESPACE::CrossingMode) override
+    {
+        if (!focus && fGui) fGui->finishGestures();
+    }
+
     void parameterChanged(uint32_t index, float value) override
     {
-        if (index >= (uint32_t)kParamCount) return;
+        if (index >= (uint32_t)kParamCount || !std::isfinite(value)) return;
         // the PARM preferences are not host-settable: the panel shows the plugin's own value
         if (isGlobalPrefKind(paramInfo((int)index).kind)) {
             if (fPlugin != nullptr) fGui->setParamValue((int)index, (int)std::lround(fPlugin->uiParamValue((int)index)), probe::gui::kFromWrapper);
@@ -653,6 +668,7 @@ protected:
             if (seqSerial != fSeqSerialSeen) {             // a project was loaded: its sequence
                 fSeqSerialSeen = seqSerial;
                 fSeqDoc = fPlugin->uiSeqDoc();
+                reportMissingSamples();
                 if (fGui->sequencer() != nullptr) fGui->sequencer()->docReplaced();
                 fGui->requestRepaint();
             }
@@ -691,6 +707,7 @@ protected:
         idleZoom(ms);
         if (fWav.isOpen()) {
             drainRecording();
+            if (fWav.hasFailed()) { stopRecording(true); repaint(); return; }
             fFlashMs += ms;
             fGui->setCommandLed(3, (fFlashMs / 350) % 2 == 0);
         }
@@ -944,6 +961,8 @@ protected:
     // VST2 / VST3 hand the editor's values to the plugin directly (and to the host, which passes them on
     // to the plugin again later); the plugin's value is the one the engine uses. CLAP queues the editor's
     // values for the audio thread, so there the plugin's value can still be the previous one.
+    double delayTempo() const override { return fPlugin ? fPlugin->uiHostTempo() : 0.0; }
+
     int engineParamValue(int index) const override
     {
         if (fPlugin == nullptr || index < 0 || index >= kParamCount || fClap) return kParamUnknown;
@@ -1096,6 +1115,15 @@ protected:
     // -----------------------------------------------------------------------------------------------------------------
     // probe::gui::SeqHostIface (the sequencer window)
 
+    void reportMissingSamples()
+    {
+        for (int t = 0; t < seq::kTracks; ++t)
+            if (fSeqDoc.song.tracks[t].type == 1 && !fSeqDoc.samples[t] && !fSeqDoc.names[t].empty()) {
+                fGui->setStatus("Missing WAV on track " + std::to_string(t + 1) + " - right-click in SEQ to reassign");
+                return;
+            }
+    }
+
     void seqEdited() override
     {
         if (fPlugin != nullptr) fPlugin->uiSeqSet(fSeqDoc);
@@ -1167,7 +1195,7 @@ protected:
             const std::string name = seq::builtinSampleName(i - 1);
             std::shared_ptr<const seq::Sample> smp = builtinSampleFor(name);
             if (!smp) { fGui->openMessage("Assign sample", "The sample could not be read."); return; }
-            fSeqDoc.names[t] = name;
+            fSeqDoc.names[t] = fSeqDoc.sampleNames[t] = name;
             fSeqDoc.samples[t] = smp;
             fSeqDoc.sampleFiles[t].reset();
             fSeqDoc.samplePaths[t].clear();
@@ -1187,7 +1215,7 @@ protected:
     }
 
     // a sound for a synth track: tab 1 is the panel's sound; a track without a tab gets a free one
-    void assignSound(int t, const Patch& p)
+    void assignSound(int t, const Patch& p, bool confirmed = false)
     {
         if (t < 0 || t >= seq::kTracks) return;
         seq::Song& sg = fSeqDoc.song;
@@ -1198,9 +1226,32 @@ protected:
                 for (int u = 0; u < seq::kTracks; u++) used = used || sg.tracks[u].type == k + 1;
                 if (!used) tab = k;
             }
-            sg.tracks[t].type = (int16_t)((tab == 0 ? seq::kTabs : tab) + 1);
+            if (tab == 0) {
+                fGui->openMessage("Assign sound", "All synth tabs are assigned.\nChoose an existing tab on the track first.");
+                return;
+            }
+            if (sg.tracks[t].type == 1) fSeqDoc.sampleNames[t] = fSeqDoc.names[t];
+            sg.tracks[t].type = (int16_t)(tab + 1);
         }
         const int tab = sg.tracks[t].type - 1;
+        if (!confirmed) {
+            std::string other;
+            for (int u = 0; u < seq::kTracks; ++u)
+                if (u != t && sg.tracks[u].type == tab + 1)
+                    other += " " + std::to_string(u + 1);
+            if (!other.empty()) {
+                using probe::gui::MenuItem;
+                MenuItem yes, no;
+                yes.text = "Replace sound on tab " + std::to_string(tab); yes.id = 1;
+                no.text = "Cancel"; no.id = 0;
+                fGui->openMenu(150, 130, {MenuItem::head("Also used by tracks" + other), yes, no},
+                               [this, t, p, tab, serial = fSeqSerialSeen](int id) {
+                    if (id == 1 && fPlugin && fPlugin->uiSeqSerial() == serial &&
+                        fSeqDoc.song.tracks[t].type == tab + 1) assignSound(t, p, true);
+                });
+                return;
+            }
+        }
         const std::string fileName = p.name + ".psf";
         for (int u = 0; u < seq::kTracks; u++)
             if (sg.tracks[u].type == tab + 1) fSeqDoc.names[u] = fileName;
@@ -1256,7 +1307,12 @@ protected:
             const int type = song.tracks[t].type;
             const std::string& name = names[t];
             if (type == 1) {
-                d.samples[t] = builtinSampleFor(name);
+                d.sampleNames[t] = name;
+                // A qualified user path must never resolve to a kit by leaf name alone.
+                const int kit = seq::findBuiltinSample(name);
+                const bool qualified = name.find_first_of("/\\") != std::string::npos;
+                if (kit >= 0 && (path.empty() || !qualified || toNativeSeparators(name) == toNativeSeparators(seq::builtinSampleName(kit))))
+                    d.samples[t] = builtinSampleFor(name);
                 if (!d.samples[t]) {
                     std::vector<uint8_t> file;
                     std::shared_ptr<seq::Sample> smp = std::make_shared<seq::Sample>();
@@ -1266,11 +1322,11 @@ protected:
                         d.samplePaths[t] = found;
                     }
                 }
-                if (!d.samples[t]) missing.push_back(name);
+                if (!d.samples[t]) { d.samplePaths[t] = name; missing.push_back(name); }
             } else if (type >= 2) {
                 const int tab = type - 1;
                 Patch p;
-                bool ok = factorySoundFor(name, p);
+                bool ok = (path.empty() || name.find_first_of("/\\") == std::string::npos) && factorySoundFor(name, p);
                 if (!ok) {
                     std::vector<uint8_t> file;
                     if (findFile(name, "Sound", file) && p.loadPSF(file.data(), file.size(), nullptr)) {
@@ -1481,7 +1537,7 @@ private:
         case kPurposeSaveSound: {
             if (fPlugin == nullptr) break;
             const std::string out = withExtension(path, "psf");
-            if (!writeFile(out, fPlugin->currentPatch().savePSF())) {
+            if (!writeFileReplace(out, fPlugin->currentPatch().savePSF(), out == path)) {
                 fGui->openMessage("SAVE", "The sound could not be written to\n" + out);
                 break;
             }
@@ -1498,11 +1554,11 @@ private:
             const std::vector<uint8_t> data = fGui->additiveSavePmf();
             if (data.empty()) break;
             const std::string out = withExtension(path, "pmf");
-            if (!writeFile(out, data)) fGui->openMessage("SAVE", "The harmonics could not be written to\n" + out);
+            if (!writeFileReplace(out, data, out == path)) fGui->openMessage("SAVE", "The harmonics could not be written to\n" + out);
             break;
         }
         case kPurposeWave:
-            startRecording(withExtension(path, "wav"));
+            startRecording(withExtension(path, "wav"), hasExtension(path, "wav"));
             break;
         case kPurposeLoadSong: {
             std::vector<uint8_t> data;
@@ -1512,7 +1568,7 @@ private:
         }
         case kPurposeSaveSong: {
             const std::string out = withExtension(path, "psq");
-            if (!writeFile(out, seq::savePSQ(fSeqDoc.song, fSeqDoc.names))) {
+            if (!writeFileReplace(out, seq::savePSQ(fSeqDoc.song, fSeqDoc.names), out == path)) {
                 fGui->openMessage("SAVE", "The song could not be written to\n" + out);
                 break;
             }
@@ -1531,7 +1587,7 @@ private:
                 fGui->openMessage("Assign sample", "This sample could not be used:\n" + err);
                 break;
             }
-            fSeqDoc.names[t] = path;
+            fSeqDoc.names[t] = fSeqDoc.sampleNames[t] = path;
             fSeqDoc.samples[t] = smp;
             fSeqDoc.sampleFiles[t] = std::make_shared<const std::vector<uint8_t>>(std::move(data));
             fSeqDoc.samplePaths[t] = path;
@@ -1571,16 +1627,17 @@ private:
     // -----------------------------------------------------------------------------------------------------------------
     // WAVE recording
 
-    void startRecording(const std::string& path)
+    void startRecording(const std::string& path, bool replace)
     {
         if (fPlugin == nullptr) return;
         const int fs = (int)std::lround(fPlugin->uiSampleRate());
-        if (!fWav.open(path, fs > 0 ? fs : 44100)) {
+        if (!fWav.open(path, fs > 0 ? fs : 44100, replace)) {
             fGui->openMessage("WAVE", "The file could not be created:\n" + path);
             return;
         }
         fWavName = baseName(path, false);
         fFlashMs = 0;
+        fRecordDropped = false;
         fPlugin->uiRecordStart();
         fGui->setStatus("Recording " + fWavName);
     }
@@ -1602,9 +1659,12 @@ private:
         if (fPlugin != nullptr) fPlugin->uiRecordStop();
         drainRecording();
         const double secs = fWav.sampleRate() > 0 ? (double)fWav.frames() / fWav.sampleRate() : 0.0;
-        fWav.close();
+        const bool saved = fWav.close();
         fGui->setCommandLed(3, false);
-        if (report) {
+        if (report && !saved) {
+            fGui->setStatus("Recording was not saved");
+            fGui->openMessage("WAVE", "Could not finish " + fWavName + ".\nCheck disk space, the WAV size limit and the final file name.");
+        } else if (report) {
             char buf[64];
             std::snprintf(buf, sizeof(buf), " (%.1f s)", secs);
             fGui->setStatus("Saved " + fWavName + buf);
@@ -1649,7 +1709,9 @@ private:
 
     // file dialogs
     int fPurpose = kPurposeNone;
+#ifdef PROBE_TEST_HOOKS
     int fTestAnswer = 0;
+#endif
     std::string fLastDir, fDefaultName;
 #ifdef DISTRHO_OS_WINDOWS
     std::shared_ptr<NativeDialog> fNative;

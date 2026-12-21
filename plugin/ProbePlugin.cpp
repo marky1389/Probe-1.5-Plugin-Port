@@ -5,6 +5,7 @@
 #include "ProbePlugin.hpp"
 #include "FactoryData.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -23,9 +24,14 @@ using namespace probe;
 
 // --------------------------------------------------------------------------------------------------------------------
 
+static int checkedRate(double rate)
+{
+    return rate >= 8000.0 && rate <= 1536000.0 ? (int)std::lround(rate) : 44100;
+}
+
 ProbePlugin::ProbePlugin()
     : Plugin(kParamCount, 1 + factorySoundCount(), kStateCount),
-      fSynth(getSampleRate() > 0.0 ? (int)std::lround(getSampleRate()) : 44100)
+      fSynth(checkedRate(getSampleRate()))
 {
     // the PARM settings the user chose last are the defaults of every new PROBE
     fSettings = readEngineSettings();
@@ -81,7 +87,7 @@ int ProbePlugin::defaultValue(int index) const
 
 const char* ProbePlugin::getDescription() const
 {
-    return "PROBE 1.5 CLv7 - port of Synoptic PROBE 1.5 (1998): 3 VCOs with additive synthesis, 2 multimode VCFs, "
+    return "PROBE 1.5 CLv8 - port of Synoptic PROBE 1.5 (1998): 3 VCOs with additive synthesis, 2 multimode VCFs, "
            "2 LFOs, 2 ADSRs, 4 modulation links, noise, arpeggiator, distortion, delay, reverb and the "
            "17-track step sequencer.";
 }
@@ -164,15 +170,15 @@ void ProbePlugin::initState(uint32_t index, State& state)
 
 float ProbePlugin::getParameterValue(uint32_t index) const
 {
-    return fValues[index].load(std::memory_order_relaxed);
+    return index < kParamCount ? fValues[index].load(std::memory_order_relaxed) : 0.f;
 }
 
 void ProbePlugin::setParameterValue(uint32_t index, float value)
 {
+    if (index >= kParamCount) return;
     const ParamInfo& pi = paramInfo((int)index);
-    int v = (int)std::lround(value);
-    if (v < pi.minimum) v = pi.minimum;
-    if (v > pi.maximum) v = pi.maximum;
+    if (!std::isfinite(value)) return;
+    int v = (int)std::lround(std::clamp(value, (float)pi.minimum, (float)pi.maximum));
     if (isGlobalPrefKind(pi.kind)) {
         // the user's preferences (PARM): a project or the host does not change them; the host is told
         // the value in use again
@@ -199,21 +205,22 @@ static bool decodePatch(const uint8_t* data, size_t size, Patch& out)
 
 void ProbePlugin::applyPatchFromMainThread(const Patch& p, bool updateParams)
 {
-    {
-        const std::lock_guard<std::mutex> lk(fShadowMutex);
-        fShadow = p;
-    }
+    const std::lock_guard<std::mutex> shadow(fShadowMutex);
+    fShadow = p;
     if (updateParams) {
         for (int i = 0; i < kParamCount; i++) {
             const ParamInfo& pi = paramInfo(i);
             if (isGlobalKind(pi.kind))
                 continue;
-            fValues[i].store((float)paramGet(p, i), std::memory_order_relaxed);
+            fValues[i].store((float)std::clamp(paramGet(p, i), pi.minimum, pi.maximum), std::memory_order_relaxed);
             fDirty[i].store(false, std::memory_order_relaxed);
         }
     }
     {
         const std::lock_guard<std::mutex> lk(fPendingMutex);
+        // A full load supersedes earlier additive edits. Later edits share this mailbox.
+        for (bool& pending : fMwaPending) pending = false;
+        fHasMwaPending.store(false, std::memory_order_relaxed);
         fPending = p;
         fHasPending.store(true, std::memory_order_release);
     }
@@ -225,7 +232,7 @@ void ProbePlugin::loadProgram(uint32_t index)
     // Some hosts send the program again with the same value (e.g. after restoring a project or when the
     // transport starts); reloading it would throw away the edits made since, including a NEW or a sound
     // picked in PROBE's own list. Only a program that differs from the host's last one is loaded.
-    if ((int)index == fLastHostProgram) return;
+    if (index > (uint32_t)factorySoundCount() || (int)index == fLastHostProgram) return;
     fLastHostProgram = (int)index;
     Patch p;
     if (index == 0) {
@@ -281,7 +288,13 @@ String ProbePlugin::getState(const char* key) const
             if (fSeqDoc.empty()) return String();
             SeqDoc d = fSeqDoc;
             // HOST mode: whether PLAY / SONG PLAY is pressed, so the project starts with the host again
-            d.armed = d.song.sync != 0 ? fSeqStMode.load(std::memory_order_relaxed) : 0;
+            d.armed = 0;
+            if (d.song.sync != 0) {
+                const std::lock_guard<std::mutex> mb(fSeqMbMutex);
+                d.armed = fSeqMbArm >= 0 ? fSeqMbArm : fSeqStMode.load(std::memory_order_relaxed);
+                for (int k = 0; k < fSeqCmdCount.load(std::memory_order_relaxed); ++k)
+                    if (fSeqCmds[k].cmd == kSeqCmdPlay) d.armed = fSeqCmds[k].arg;
+            }
             data = d.serialize();
         }
         return String::asBase64(data.data(), data.size());
@@ -321,25 +334,17 @@ void ProbePlugin::setState(const char* key, const char* value)
         return;
     }
     if (std::strcmp(key, "sequence") == 0) {
+        // Parse outside the audio mailbox. A failed nonempty restore leaves the live document intact.
         SeqDoc d;
-        {
-            const std::lock_guard<std::mutex> lk(fSeqMutex);
-            for (int k = 0; k <= seq::kTabs; k++) d.tabGen[k] = fSeqDoc.tabGen[k];
-        }
-        if (value != nullptr && value[0] != 0) {
+        if (value && value[0]) {
             const std::vector<uint8_t> data = d_getChunkFromBase64String(value);
-            SeqDoc loaded = d;
-            if (!data.empty() && loaded.deserialize(data.data(), data.size(), nullptr)) d = loaded;
-            else d.clearAll();
+            if (data.empty() || !d.deserialize(data.data(), data.size(), nullptr)) return;
         } else {
             d.clearAll();
         }
-        {
-            const std::lock_guard<std::mutex> lk(fSeqMutex);
-            fSeqDoc = d;
-        }
-        // the restored sequence is armed as it was saved (HOST mode only: it waits for the transport);
-        // anything else stops the sequence that played before
+        const std::lock_guard<std::mutex> lk(fSeqMutex);
+        for (int k = 0; k <= seq::kTabs; ++k) d.tabGen[k] = fSeqDoc.tabGen[k] + 1;
+        fSeqDoc = d;
         postSequence(d, d.song.sync != 0 ? d.armed : 0);
         fSeqSerial.fetch_add(1, std::memory_order_release);
         return;
@@ -360,10 +365,10 @@ void ProbePlugin::uiLoadPatch(const Patch& p, bool fullReset)
 
 void ProbePlugin::uiSetMwaBlock(int block, const int32_t* data)
 {
-    {
-        const std::lock_guard<std::mutex> lk(fShadowMutex);
-        memcpy(&fShadow.v[block], data, sizeof(int32_t) * MWA::SIZE);
-    }
+    if (!data || (block != F::MWA_VCO1 && block != F::MWA_VCO2 &&
+                  block != F::MWA_LFO1 && block != F::MWA_LFO2)) return;
+    const std::lock_guard<std::mutex> shadow(fShadowMutex);
+    memcpy(&fShadow.v[block], data, sizeof(int32_t) * MWA::SIZE);
     const std::lock_guard<std::mutex> lk(fPendingMutex);
     fMwaPending[block == F::MWA_VCO1 ? 0 : block == F::MWA_VCO2 ? 1 : block == F::MWA_LFO1 ? 2 : 3] = true;
     memcpy(&fMwaData[block == F::MWA_VCO1 ? 0 : block == F::MWA_VCO2 ? 1 : block == F::MWA_LFO1 ? 2 : 3][0], data,
@@ -384,7 +389,13 @@ void ProbePlugin::uiSendMidi(uint8_t s, uint8_t d1, uint8_t d2)
 {
     const std::lock_guard<std::mutex> lk(fUiMidiMutex);
     const int n = fUiMidiCount.load(std::memory_order_relaxed);
-    if (n < kUiMidiCap) {
+    if (n >= kUiMidiCap) {
+        // The on-screen keyboard may fill the queue while playback is suspended.
+        // Replace the backlog with all-sound-off and controller reset.
+        fUiMidi[0][0] = 0xb0; fUiMidi[0][1] = 120; fUiMidi[0][2] = 0;
+        fUiMidi[1][0] = 0xb0; fUiMidi[1][1] = 121; fUiMidi[1][2] = 0;
+        fUiMidiCount.store(2, std::memory_order_release);
+    } else {
         fUiMidi[n][0] = s; fUiMidi[n][1] = d1; fUiMidi[n][2] = d2;
         fUiMidiCount.store(n + 1, std::memory_order_release);
     }
@@ -454,21 +465,19 @@ SeqDoc ProbePlugin::uiSeqDoc() const
 
 void ProbePlugin::uiSeqSet(const SeqDoc& d)
 {
-    {
-        const std::lock_guard<std::mutex> lk(fSeqMutex);
-        fSeqDoc = d;
-    }
+    const std::lock_guard<std::mutex> lk(fSeqMutex);
+    fSeqDoc = d;
     postSequence(d);
 }
 
 void ProbePlugin::uiSeqCommand(int cmd, int arg)
 {
-    const std::lock_guard<std::mutex> lk(fSeqCmdMutex);
+    const std::lock_guard<std::mutex> lk(fSeqMbMutex);
     const int n = fSeqCmdCount.load(std::memory_order_relaxed);
-    if (n < (int)(sizeof(fSeqCmds) / sizeof(fSeqCmds[0]))) {
-        fSeqCmds[n] = SeqCmd{cmd, arg};
-        fSeqCmdCount.store(n + 1, std::memory_order_release);
-    }
+    // Preserve the most recent command even if the host is suspended during many edits.
+    const int slot = std::min(n, (int)(sizeof(fSeqCmds) / sizeof(fSeqCmds[0])) - 1);
+    fSeqCmds[slot] = SeqCmd{cmd, arg};
+    fSeqCmdCount.store(slot + 1, std::memory_order_release);
 }
 
 SeqStatus ProbePlugin::uiSeqStatus() const
@@ -500,7 +509,12 @@ void ProbePlugin::postSequence(const SeqDoc& d, int arm)
         }
         serial = ++fSeqPostSerial;
         fSeqMbSerial = serial;
-        if (arm >= 0) fSeqMbArm = arm;                  // (an editor update keeps a pending restore's mode)
+        if (arm >= 0) {
+            fSeqMbArm = arm;
+            fSeqMbPattern = d.pattern;
+            fSeqMbStep = d.songStep;
+            fSeqCmdCount.store(0, std::memory_order_relaxed); // commands for the old document
+        }
         fSeqMbPending.store(true, std::memory_order_release);
     }
     // keep every sample of this snapshot alive until the audio thread has installed a later one
@@ -516,7 +530,8 @@ void ProbePlugin::postSequence(const SeqDoc& d, int arm)
 void ProbePlugin::applySequenceMailbox()
 {
     // audio thread
-    if (!fSeqMbPending.load(std::memory_order_acquire) || !fSeqMbMutex.try_lock()) return;
+    // run() holds the mailbox while applying the document and its ordered commands.
+    if (!fSeqMbPending.load(std::memory_order_relaxed)) return;
     fSynth.seqSetSong(fSeqMbSong);
     for (int t = 0; t < seq::kTracks; t++) fSynth.seqSetSample(t, fSeqMbSamples[t]);
     for (int k = 2; k <= seq::kTabs; k++) {
@@ -527,12 +542,13 @@ void ProbePlugin::applySequenceMailbox()
     }
     if (fSeqMbArm >= 0) {
         fSynth.seqPlay(0);
+        fSynth.seqSelectPattern(fSeqMbPattern);
+        fSynth.seqSetSongStep(fSeqMbStep);
         if (fSeqMbArm > 0) fSynth.seqPlay(fSeqMbArm, false);
         fSeqMbArm = -1;
     }
     fSeqAck.store(fSeqMbSerial, std::memory_order_release);
     fSeqMbPending.store(false, std::memory_order_relaxed);
-    fSeqMbMutex.unlock();
 }
 
 Transport ProbePlugin::hostTransport() const
@@ -541,7 +557,7 @@ Transport ProbePlugin::hostTransport() const
     const TimePosition& tp = getTimePosition();
     Transport t;
     t.playing = tp.playing;
-    t.bpm = tp.bbt.beatsPerMinute > 1.0 ? tp.bbt.beatsPerMinute : 120.0;
+    t.bpm = tp.bbt.beatsPerMinute > 1.0 && tp.bbt.beatsPerMinute <= 9999.0 ? tp.bbt.beatsPerMinute : 120.0;
     t.valid = tp.bbt.valid;
     if (!tp.bbt.valid) return t;
     const double tpb = tp.bbt.ticksPerBeat > 0.0 ? tp.bbt.ticksPerBeat : 1920.0;
@@ -563,7 +579,7 @@ Transport ProbePlugin::hostTransport() const
 
 void ProbePlugin::activate()
 {
-    const int fs = (int)std::lround(getSampleRate());
+    const int fs = checkedRate(getSampleRate());
     if (fs != fSynth.sampleRate()) {
         fSynth.setSampleRate(fs);
         fNeedFullSync = true;
@@ -575,7 +591,7 @@ void ProbePlugin::activate()
 
 void ProbePlugin::sampleRateChanged(double newSampleRate)
 {
-    fSynth.setSampleRate((int)std::lround(newSampleRate));
+    fSynth.setSampleRate(checkedRate(newSampleRate));
     fNeedFullSync = true;
 }
 
@@ -648,6 +664,7 @@ void ProbePlugin::uiSetGlobalPrefs(const EngineSettings& s)
 
 void ProbePlugin::run(const float**, float** outputs, uint32_t frames, const MidiEvent* midiEvents, uint32_t midiEventCount)
 {
+    if (!outputs || !outputs[0] || !outputs[1] || frames == 0) return;
     const auto tStart = std::chrono::steady_clock::now();
 #ifdef PROBE_HAVE_SSE
     const unsigned int oldCsr = _mm_getcsr();
@@ -659,14 +676,14 @@ void ProbePlugin::run(const float**, float** outputs, uint32_t frames, const Mid
     __asm__ __volatile__("isb");
 #endif
     // 1) whole-patch loads (programs, state, UI file loads)
-    if (fHasPending.load(std::memory_order_acquire) && fPendingMutex.try_lock()) {
-        if (fPendingReset) { fSynth.silence(); fPendingReset = false; }
-        fSynth.loadPatch(fPending);
-        fHasPending.store(false, std::memory_order_relaxed);
-        fNeedFullSync = true;
-        fPendingMutex.unlock();
-    }
-    if (fHasMwaPending.load(std::memory_order_acquire) && fPendingMutex.try_lock()) {
+    if ((fHasPending.load(std::memory_order_acquire) ||
+         fHasMwaPending.load(std::memory_order_acquire)) && fPendingMutex.try_lock()) {
+        if (fHasPending.load(std::memory_order_relaxed)) {
+            if (fPendingReset) { fSynth.silence(); fPendingReset = false; }
+            fSynth.loadPatch(fPending);
+            fHasPending.store(false, std::memory_order_relaxed);
+            fNeedFullSync = true;
+        }
         static const int blocks[4] = {F::MWA_VCO1, F::MWA_VCO2, F::MWA_LFO1, F::MWA_LFO2};
         for (int k = 0; k < 4; k++) {
             if (!fMwaPending[k]) continue;
@@ -709,8 +726,9 @@ void ProbePlugin::run(const float**, float** outputs, uint32_t frames, const Mid
     if (lat != fLastLatency) { fLastLatency = lat; setLatency(lat); }
 
     // sequencer: song / sounds / samples from the editor, PLAY buttons, host transport
-    applySequenceMailbox();
-    if (fSeqCmdCount.load(std::memory_order_acquire) > 0 && fSeqCmdMutex.try_lock()) {
+    if ((fSeqMbPending.load(std::memory_order_acquire) ||
+         fSeqCmdCount.load(std::memory_order_acquire) > 0) && fSeqMbMutex.try_lock()) {
+        applySequenceMailbox();
         const int n = fSeqCmdCount.load(std::memory_order_relaxed);
         for (int k = 0; k < n; k++) {
             const SeqCmd& c = fSeqCmds[k];
@@ -719,7 +737,8 @@ void ProbePlugin::run(const float**, float** outputs, uint32_t frames, const Mid
             else if (c.cmd == kSeqCmdSongStep) fSynth.seqSetSongStep(c.arg);
         }
         fSeqCmdCount.store(0, std::memory_order_relaxed);
-        fSeqCmdMutex.unlock();
+        fSeqStMode.store(fSynth.seqStatus().mode, std::memory_order_relaxed);
+        fSeqMbMutex.unlock();
     }
     {
         const Transport tr = hostTransport();
@@ -757,11 +776,23 @@ void ProbePlugin::run(const float**, float** outputs, uint32_t frames, const Mid
             continue;
         }
 #endif
-        fSynth.queueMidi(base + ev.frame, d[0], ev.size > 1 ? d[1] : 0, ev.size > 2 ? d[2] : 0);
+        fSynth.queueMidi(base + std::min(ev.frame, frames - 1), d[0], ev.size > 1 ? d[1] : 0, ev.size > 2 ? d[2] : 0);
     }
 
     // 4) audio
     fSynth.render(outputs[0], outputs[1], (int)frames);
+
+    // Last line of defense at the host boundary, including WAVE capture. The normal
+    // ±0.99 engine clip is untouched. Never send invalid floats or >0 dBFS to the host
+    // even if a user has turned off the PARM clip and stacked several hot tracks.
+    for (int ch = 0; ch < 2; ++ch) {
+        for (uint32_t i = 0; i < frames; ++i) {
+            float& x = outputs[ch][i];
+            if (!std::isfinite(x)) x = 0.f;
+            else if (x > 1.f) x = 1.f;
+            else if (x < -1.f) x = -1.f;
+        }
+    }
 
     // 5) feedback of engine-side sound changes to the host
     int field, value;
@@ -816,7 +847,7 @@ void ProbePlugin::run(const float**, float** outputs, uint32_t frames, const Mid
     }
 
     // UI meters / LEDs / keyboard dots
-    const float pk = (float)fSynth.peak;
+    const float pk = (float)std::min(1.0, fSynth.peak);
     if (pk > fPeak.load(std::memory_order_relaxed)) fPeak.store(pk, std::memory_order_relaxed);
     fSynth.peak = 0.0;
     uint32_t held[4];

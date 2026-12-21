@@ -94,13 +94,14 @@ Gui::Gui(HostIface* h) : host(h)
         vals[i] = (pi.kind == kField || pi.kind == kLinkSource || pi.kind == kLinkMidi || pi.kind == kLinkDest)
                       ? paramGet(def, i) : pi.def;
     }
-    for (int i = 0; i < 256; i++) { defVals[i] = vals[i]; ownVal[i] = vals[i]; guardMs[i] = 0; resent[i] = false; }
+    for (int i = 0; i < 256; i++) { defVals[i] = vals[i]; ownVal[i] = vals[i]; guardMs[i] = 0; }
     fb = Image(kWidth, kHeight);
     setBackground("default");
 }
 
 Gui::~Gui()
 {
+    finishGestures();
     delete menu;
     delete additive;
     delete themeEd;
@@ -532,7 +533,14 @@ void Gui::sendParam(int param, int v)
     vals[param] = v;
     ownVal[param] = v;
     guardMs[param] = kEchoGuardMs;
-    resent[param] = false;
+    if (param == 60 || param == 61 || param == 64) {
+        char text[64];
+        if (param == 64) std::snprintf(text, sizeof text, "MOD %d/min", v);
+        else if (!vals[60]) std::snprintf(text, sizeof text, "DELAY OFF   TIME %d", vals[61]);
+        else if (vals[60] <= 2) std::snprintf(text, sizeof text, "LONG %d ms", vals[61]);
+        else std::snprintf(text, sizeof text, "SHORT %d.%d ms", vals[61]/10, vals[61]%10);
+        setStatus(text);
+    }
     if (host) host->setParam(param, v);
     dirty = true;
 }
@@ -555,6 +563,16 @@ void Gui::endWheel()
 void Gui::finishGestures()
 {
     endWheel();
+    if (matrix && matrix->capturing()) matrix->close();
+    if (kbdNote >= 0) {
+        if (host) {
+            host->sendMidi(0x80, (uint8_t)kbdNote, 0);
+            if (kbdBend != 0x2000) host->sendMidi(0xE0, 0, 0x40);
+            if (kbdMod != 0) host->sendMidi(0xB0, 1, 0);
+        }
+        noteDisplay(kbdNote, false);
+        kbdNote = -1;
+    }
     if (captured >= 0 && captured < (int)ctls.size()) {
         Ctl& c = ctls[captured];
         if (c.editing) { endEdit(c.param); c.editing = false; }
@@ -579,19 +597,8 @@ void Gui::settleParams(int ms)
         if (!host) continue;
         const int real = host->engineParamValue(p);
         if (real == HostIface::kParamUnknown || real == ownVal[p]) continue;
-        if (!resent[p]) {
-            // the sound engine ended on another value than the panel's last one (the host passed an
-            // older step of the movement on last): the panel's value is sent once more
-            resent[p] = true;
-            vals[p] = ownVal[p];
-            host->editParam(p, true);
-            host->setParam(p, ownVal[p]);
-            host->editParam(p, false);
-            guardMs[p] = kEchoGuardMs;
-            dirty = true;
-        } else {
-            setParamValue(p, real, kFromWrapper);   // the host keeps its own value (automation): show it
-        }
+        // The host may already be playing automation. An idle callback must never create an edit.
+        setParamValue(p, real, kFromWrapper);
     }
 }
 
@@ -639,15 +646,15 @@ void Gui::setParamValue(int index, int value, ValueSource src)
     if (index < 0 || index >= 256) return;
     if (index < paramCount()) value = std::max(paramInfo(index).minimum, std::min(paramInfo(index).maximum, value));
     if (src == kFromHost) {
-        // A control being dragged or wheeled owns its value, and for a moment after the panel's last
-        // edit a different host value is a late echo of an earlier step of the same movement: neither
-        // is shown (the knob would jump back, and the next wheel step would start from the old value).
         if (gestureOn(index)) return;
-        if (guardMs[index] > 0 && value != ownVal[index]) return;
+        // Filter a stale notification only when the engine already has another value.
+        if (guardMs[index] > 0 && value != ownVal[index] && host) {
+            const int real = host->engineParamValue(index);
+            if (real != HostIface::kParamUnknown && real != value) return;
+        }
     } else {
         ownVal[index] = value;
         guardMs[index] = src == kFromPanel ? kEchoGuardMs : 0;
-        resent[index] = false;
     }
     if (vals[index] != value) { vals[index] = value; dirty = true; }
     if (index < paramCount()) {
@@ -1213,7 +1220,7 @@ void Gui::mouseUp(int x, int y, int button, int mods)
 
 void Gui::wheel(int x, int y, float dy, int mods)
 {
-    if (menu) return;
+    if (menu || dragActive() || dy == 0.f) return;
     if (dialog) { dialog->wheel(x, y, dy, mods); dirty = true; return; }
     if (FloatWindow* w = windowAt(x, y)) { w->wheel(x, y, dy, mods); dirty = true; return; }
     if (dy == 0.0f) return;
@@ -1485,6 +1492,17 @@ void Gui::editSet(int param, int value)
     dirty = true;
 }
 
+void Gui::wheelValue(int param, int value)
+{
+    if (wheelParam != param) {
+        endWheel();
+        beginEdit(param);
+        wheelParam = param;
+    }
+    wheelIdleMs = 0;
+    editSet(param, value);
+}
+
 void Gui::editValue(int param, int value)
 {
     beginEdit(param);
@@ -1630,6 +1648,23 @@ void Gui::openContextMenu(int x, int y)
                 const int v = pi.minimum + (pi.maximum - pi.minimum) * q / 4;
                 snprintf(buf, sizeof buf, "%d%%  (%d)", q * 25, v);
                 item(buf, kMenuValue + v, vals[param] == v);
+            }
+        }
+        // One-shot calculator. Only the existing TIME value is sent to the host.
+        if (param == 61 && host && vals[60] != 0) {
+            const double bpm = host->delayTempo();
+            if (bpm >= 1 && bpm <= 999) {
+                char label[64];
+                snprintf(label, sizeof label, "Set once at %.1f BPM", bpm);
+                items.push_back(MenuItem::sep());
+                items.push_back(MenuItem::head(label));
+                const bool shortTime = vals[60] > 2;
+                for (const int div : {4, 8, 16, 32, 64}) {
+                    const int v = (int)std::lround((shortTime ? 2400000.0 : 240000.0) / (bpm * div));
+                    if (v < pi.minimum || v > pi.maximum) continue;
+                    snprintf(label, sizeof label, "1/%d   %.1f ms", div, shortTime ? v * .1 : (double)v);
+                    item(label, kMenuValue + v, vals[param] == v);
+                }
             }
         }
         const bool isLinkAmount = param >= linkParamIndex(0, 0) && param <= linkParamIndex(3, 8) && (param - linkParamIndex(0, 0)) % 9 == 8;
