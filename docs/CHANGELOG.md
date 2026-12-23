@@ -1,6 +1,8 @@
 # PROBE 1.5 — plugin port changelog
 
-Releases are named **PROBE 1.5 CLv*n***. The plugin reports itself to hosts as version 1.5.*n* (CLv10 = 1.5.10). The two builds delivered in the first session are listed together as CLv1, because the second one finished the first.
+**Laurent Lecatelier-Dudec** wrote the original *PROBE — The Virtual Analog Studio*, published by **Synoptic**.
+
+This changelog covers the independent plug-in port. Each CLv number corresponds to the last part of the version shown in your DAW. For example, CLv10 is 1.5.10. The first two builds are grouped under CLv1.
 
 ---
 

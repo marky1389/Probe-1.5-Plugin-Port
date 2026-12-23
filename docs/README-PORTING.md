@@ -1,8 +1,10 @@
 # Porting PROBE 1.5 to a plugin — how it was done
 
-*Release: PROBE 1.5 CLv10 (see CHANGELOG.md for the history of the port).*
+**Laurent Lecatelier-Dudec** wrote *PROBE — The Virtual Analog Studio*. Synoptic published
+the original Windows program. See the [original author credit](probe-about.png) and
+[his account of the project](https://bricosique.blogspot.com/p/probe-virtual-analog-studio.html).
 
-This document describes how Synoptic's *PROBE – The Virtual Analog Studio* 1.5 (1998, `ptvas-15.exe`) was turned into the VST3 / VST2 / CLAP instrument in this package, for Windows and Linux, and the VST3 / VST2 instrument for macOS (Apple Silicon). It covers what was in the original archive, how the program was analysed, how the port is built, how it was checked against the original, and where it deliberately differs. Section 8 describes the sequencer, arpeggiator clock, VCO panning and DC protection added in CLv5, section 9 the changes of CLv6, section 10 the macOS version (CLv7).
+These notes describe how the 1998 release of PROBE 1.5 (`ptvas-15.exe`) became a VST3, VST2 and CLAP instrument for Windows and Linux and a VST3 and VST2 instrument for macOS (Apple Silicon). They cover the original archive, analysis, build process, comparisons with the original and deliberate differences. See the [changelog](CHANGELOG.md) for the history of the port through CLv10 (1.5.10).
 
 The goal throughout was the same program with the same sound, running inside a DAW. The engine follows the original code function by function. The editor builds vector geometry from the original panel artwork, drawing rules and measurements.
 

@@ -1,13 +1,19 @@
-PROBE 1.5 CLv10 - plugin port of Synoptic's "PROBE The Virtual Analog Studio" (1998)
-================================================================================
+PROBE 1.5 - The Virtual Analog Studio
+====================================
 
-The synthesizer engine, sound format, control panel and step sequencer of ptvas-15.exe,
-rebuilt as a VST3 / VST2 / CLAP instrument for Windows and Linux, and as a VST3 / VST2
-instrument for the Mac (Apple Silicon). The DSP was reverse engineered from the
-original code and checked against it sample by sample, and the panel is drawn from the
-original bitmaps with the original drawing routines, so it looks and sounds like the 1998
-program. README-PORTING.md describes how the port was made and verified, and
-CHANGELOG.md lists what changed in each release (PROBE 1.5 CLv1 ... CLv10).
+Laurent Lecatelier-Dudec wrote the original PROBE synthesizer. Synoptic published it.
+Read the author's account of its development at
+https://bricosique.blogspot.com/p/probe-virtual-analog-studio.html
+
+This independent plugin port (CLv10, version 1.5.10) brings the 1998 Windows program
+to VST3 and VST2 on Apple Silicon Macs and to VST3, VST2 and CLAP on Windows and Linux.
+The port reproduces the synthesizer engine, sound format, panel and step sequencer of
+ptvas-15.exe. The DSP was reverse engineered and checked against the original sample
+by sample. Smart pixel scaling keeps the original grid at 100 % and draws the controls
+and lettering at the window resolution above 100 %.
+
+Right-click an empty part of the panel and choose "About PROBE..." to see the original
+author credit. The repository's README-PORTING.md describes how the port was verified.
 
 Everything the plugin needs (the original wave and filter tables, factory sounds,
 harmonic sets, panel bitmaps and backgrounds, the 13 demo songs and the 85 samples of
@@ -26,16 +32,17 @@ Windows (64-bit Windows 10 / 11), folder Windows-x64
 Mac (Apple Silicon, macOS 11 or newer), folder "PROBE 1.5 for Mac"
   Double-click "Install PROBE.pkg" (PROBE.vst3 and PROBE.vst into /Library/Audio/Plug-Ins),
   or copy PROBE.vst3 and PROBE.vst into the VST3 and VST folders of ~/Library/Audio/Plug-Ins.
-  PROBE is not notarized by Apple: "Read me first.txt" in that folder shows the one-time
-  approval. Logic Pro and GarageBand load only Audio Units, so they do not list PROBE.
+  Quit your DAW before updating. Keep one copy of each format in the scanned folders.
+  Keep VST2 if you use it in existing projects. See "Read me first.txt" for more on
+  upgrading and macOS approval. Logic Pro and GarageBand require Audio Units.
   On the Mac, Control-click (or a two-finger click) is the right click, and Command does
   what Ctrl does in this manual.
 Linux (x86-64), folder Linux-x64
   VST3\PROBE.vst3 (the whole folder) to ~/.vst3, CLAP\PROBE.clap to ~/.clap,
   VST2\PROBE.so to ~/.vst
 Then let your DAW rescan its plug-ins. PROBE appears as the instrument "PROBE 1.5" by
-"PROBE 1.5 port (original: Synoptic)". Replace an older PROBE completely (delete the old one
-first).
+"PROBE 1.5 port (original: Synoptic)". When updating by hand, replace the entire plugin
+file or bundle. Store any backups outside the folders your DAW scans.
 
 
 USING IT IN A DAW
